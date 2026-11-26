@@ -1,0 +1,324 @@
+'use strict';
+
+const app = document.querySelector('#app');
+const homeButton = document.querySelector('#home');
+const themeButton = document.querySelector('#theme');
+const themeRoot = document.documentElement;
+
+function readSetting(key, fallback) {
+  try { return JSON.parse(localStorage.getItem('az104.' + key)) ?? fallback; }
+  catch { return fallback; }
+}
+
+function saveSetting(key, value) {
+  try { localStorage.setItem('az104.' + key, JSON.stringify(value)); }
+  catch {}
+}
+
+const remembered = readSetting('wrong', []);
+const wrong = new Set(Array.isArray(remembered) ? remembered : []);
+let questions = [];
+let session = null;
+
+function updateTheme() {
+  const dark = themeRoot.dataset.theme === 'dark';
+  themeButton.textContent = dark ? 'ライトモード' : 'ダークモード';
+  themeButton.setAttribute('aria-label', dark ? 'ライトモードに切り替える' : 'ダークモードに切り替える');
+}
+
+themeButton.addEventListener('click', () => {
+  const theme = themeRoot.dataset.theme === 'dark' ? 'light' : 'dark';
+  themeRoot.dataset.theme = theme;
+  try { localStorage.setItem('az104.theme', theme); } catch {}
+  updateTheme();
+});
+updateTheme();
+
+function node(tag, text, className) {
+  const el = document.createElement(tag);
+  if (text) el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+
+function modeButton(title, caption, action) {
+  const el = node('button', '', 'mode');
+  el.type = 'button';
+  el.append(node('strong', title), node('small', caption));
+  el.addEventListener('click', action);
+  return el;
+}
+
+function show(id) {
+  app.replaceChildren(document.querySelector('#' + id).content.cloneNode(true));
+  return selector => app.querySelector(selector);
+}
+
+function focusHeading() {
+  window.scrollTo(0, 0);
+  app.querySelector('h1')?.focus({preventScroll: true});
+}
+
+function shuffled(items, length) {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result.slice(0, length);
+}
+
+function acceptedAnswers(q) {
+  return [q.answer ?? [], ...(q.alternatives ?? [])];
+}
+
+function start(label, items) {
+  session = {label, items, index: 0, results: new Map()};
+  renderQuiz();
+}
+
+function renderHome(focus = false) {
+  if (!questions.length) {
+    if (focus) window.scrollTo(0, 0);
+    return;
+  }
+  session = null;
+  const get = show('home-view');
+  const ready = questions.filter(q => q.answer?.length);
+  for (let set = 1; set <= 5; set++) {
+    const list = questions.filter(q => q.set === set);
+    const verified = list.filter(q => q.answer?.length).length;
+    const caption = verified === list.length ? list.length + ' 問' : verified + ' / ' + list.length + ' 問を採点可';
+    const button = modeButton('Q' + set, caption, () => start('Q' + set, list));
+    button.disabled = list.length === 0;
+    get('[data-groups]').append(button);
+  }
+  for (const count of [40, 80, 120, 160]) {
+    const available = ready.length >= count;
+    const button = modeButton(count + ' 問', available ? '全セットから出題' : '採点可能な問題を確認中', () => {
+      start('ランダム ' + count + ' 問', shuffled(ready, count));
+    });
+    button.disabled = !available;
+    get('[data-random]').append(button);
+  }
+  const missed = ready.filter(q => wrong.has(q.id));
+  get('[data-review-count]').textContent = missed.length
+    ? missed.length + ' 問を復習できます。'
+    : '間違えた問題はこのブラウザに保存されます。';
+  const review = get('[data-review]');
+  review.disabled = missed.length === 0;
+  review.onclick = () => start('間違えた問題', shuffled(missed, missed.length));
+  if (focus) focusHeading();
+}
+
+function paragraphs(target, text) {
+  for (const block of text?.split(/\n\s*\n/) ?? []) {
+    if (block.trim()) target.append(node('p', block.trim()));
+  }
+}
+
+function detailsBlock(label, className) {
+  const details = node('details');
+  const content = node('div', '', className);
+  details.append(node('summary', label), content);
+  return [details, content];
+}
+
+function appendImages(container, images, prefix) {
+  images.forEach((path, i) => {
+    const figure = node('figure', '', 'figure');
+    const img = node('img');
+    img.src = path;
+    img.alt = prefix + ' ' + (i + 1);
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    figure.append(img);
+    container.append(figure);
+  });
+}
+
+function appendSources(target, q) {
+  if (q.caseContext) {
+    const [details, content] = detailsBlock('ケースの共通条件', 'detail-content');
+    paragraphs(content, q.caseContext);
+    appendImages(content, q.caseFigures ?? [], 'ケースの図表');
+    target.append(details);
+  }
+  if (q.source?.length) {
+    const [details, content] = detailsBlock('元のスクリーンショット', 'source-content');
+    appendImages(content, q.source, '元の問題のキャプチャ');
+    target.append(details);
+  }
+}
+
+function appendExplanationDetails(target, q) {
+  const detailsText = q.detail === q.note ? '' : q.detail;
+  if (!detailsText && !q.refs?.length) return;
+  const [details, detail] = detailsBlock('詳しい解説', 'detail-content');
+  paragraphs(detail, detailsText);
+  for (const link of q.refs ?? []) {
+    const url = new URL(link);
+    const publisher = url.hostname === 'learn.microsoft.com' ? 'Microsoft Learn' : 'Microsoft';
+    const article = url.pathname.split('/').filter(Boolean).at(-1) ?? url.hostname;
+    const a = node('a', publisher + ' · ' + decodeURI(article));
+    a.href = link;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    detail.append(node('p'));
+    detail.lastChild.append(a);
+  }
+  target.append(details);
+}
+
+function setProgress(get) {
+  const values = [...session.results.values()];
+  const scored = values.filter(r => r.done);
+  const count = scored.filter(r => r.correct).length;
+  get('[data-score]').textContent = '正解 ' + count + ' / 回答 ' + scored.length;
+  const progress = get('[data-progress]');
+  progress.max = session.items.length;
+  progress.value = scored.length;
+}
+
+function paintOutcome(get, q, result) {
+  const available = Boolean(q.answer?.length);
+  const required = q.answer?.length ?? 0;
+  const feedback = get('[data-feedback]');
+  const explanation = get('[data-explanation]');
+  const buttons = [...get('[data-choices]').children];
+  for (const [index, button] of buttons.entries()) {
+    const picked = result.chosen.includes(index);
+    const right = available && acceptedAnswers(q).some(answer => answer.includes(index));
+    button.disabled = !available || (result.done && !picked);
+    button.setAttribute('aria-disabled', String(result.done || picked || !available));
+    button.setAttribute('aria-pressed', String(picked));
+    const state = button.querySelector('.choice-state');
+    if (picked) {
+      button.dataset.state = right ? 'right' : 'wrong';
+      state.textContent = right ? '正しい選択' : '誤った選択';
+    } else if (result.done && right) {
+      button.dataset.state = 'right';
+      state.textContent = '正答';
+    }
+  }
+  if (!available || !result.chosen.length) return;
+  const callout = node('p', '', 'feedback');
+  if (!result.done) {
+    const latest = result.chosen.at(-1);
+    const right = acceptedAnswers(q).some(answer => answer.includes(latest));
+    callout.dataset.state = right ? 'right' : 'wrong';
+    callout.textContent = (right ? '正しい選択です。' : '誤った選択です。') + ' あと ' + (required - result.chosen.length) + ' つ選んでください。';
+  } else {
+    callout.dataset.state = result.correct ? 'right' : 'wrong';
+    const letters = acceptedAnswers(q).map(answer => answer.map(index => String.fromCharCode(65 + index)).join('、')).join(' または ');
+    callout.textContent = (result.correct ? '正解' : '不正解') + ' · 正答 ' + letters;
+    const summary = node('div', '', 'summary-text');
+    summary.append(node('h3', '要点'));
+    paragraphs(summary, q.summary);
+    explanation.replaceChildren(summary);
+    appendExplanationDetails(explanation, q);
+  }
+  feedback.replaceChildren(callout);
+  setProgress(get);
+}
+
+function renderQuiz() {
+  const q = session.items[session.index];
+  const get = show('quiz-view');
+  get('[data-mode]').textContent = session.label;
+  get('[data-position]').textContent = (session.index + 1) + ' / ' + session.items.length + ' 問';
+  get('[data-label]').textContent = 'Q' + q.set + ' · 問題 ' + q.number;
+  setProgress(get);
+  const body = get('[data-question]');
+  paragraphs(body, q.prompt);
+  if (q.figures?.length) {
+    if (q.figureRequired) appendImages(body, q.figures, '問題の図表');
+    else {
+      const [details, content] = detailsBlock('図表を表示', 'source-content');
+      appendImages(content, q.figures, '問題の図表');
+      body.append(details);
+    }
+  }
+  appendSources(body, q);
+
+  const scored = Boolean(q.answer?.length);
+  const result = session.results.get(q.id) ?? {chosen: [], done: false, correct: false};
+  get('[data-instructions]').textContent = scored
+    ? (q.answer.length > 1 ? q.answer.length + ' つ選んでください。' : '1 つ選んでください。')
+    : '正答の確認が必要なため、この問題は閲覧のみです。';
+  for (const [index, choice] of q.choices.entries()) {
+    const button = node('button', '', 'choice');
+    button.type = 'button';
+    const letter = node('span', String.fromCharCode(65 + index), 'choice-label');
+    const label = node('span', choice);
+    label.append(node('span', '', 'choice-state'));
+    button.append(letter, label);
+    button.onclick = () => {
+      if (result.done || result.chosen.includes(index)) return;
+      result.chosen.push(index);
+      const possible = acceptedAnswers(q).some(answer => result.chosen.every(selected => answer.includes(selected)));
+      if (!possible) wrong.add(q.id);
+      if (result.chosen.length === q.answer.length) {
+        result.done = true;
+        result.correct = possible;
+        if (result.correct) wrong.delete(q.id);
+      }
+      saveSetting('wrong', [...wrong]);
+      session.results.set(q.id, result);
+      paintOutcome(get, q, result);
+    };
+    get('[data-choices]').append(button);
+  }
+  paintOutcome(get, q, result);
+  if (!scored && q.note) {
+    const note = node('p', q.note, 'feedback');
+    get('[data-feedback]').replaceChildren(note);
+    appendExplanationDetails(get('[data-explanation]'), q);
+  }
+  const prev = get('[data-prev]');
+  prev.disabled = session.index === 0;
+  prev.onclick = () => { session.index--; renderQuiz(); };
+  const next = get('[data-next]');
+  const last = session.index + 1 >= session.items.length;
+  next.textContent = last ? '結果を見る' : '次の問題';
+  next.onclick = () => {
+    if (last) renderResults();
+    else { session.index++; renderQuiz(); }
+  };
+  focusHeading();
+}
+
+function renderResults() {
+  const panel = node('section', '', 'panel status-panel');
+  const heading = node('h1', '演習結果');
+  heading.tabIndex = -1;
+  const results = [...session.results.values()].filter(r => r.done);
+  const right = results.filter(r => r.correct).length;
+  const stats = node('div', '', 'stats');
+  stats.append(node('strong', '正解 ' + right + ' / ' + results.length + ' 問'),
+    node('p', '未回答・採点対象外 ' + (session.items.length - results.length) + ' 問', 'muted'));
+  const home = node('button', 'ホームに戻る', 'primary');
+  home.type = 'button';
+  home.onclick = () => renderHome(true);
+  panel.append(heading, node('p', session.label, 'muted'), stats, home);
+  app.replaceChildren(panel);
+  focusHeading();
+}
+
+homeButton.onclick = () => renderHome(true);
+
+fetch('./questions.json')
+  .then(response => {
+    if (!response.ok) throw Error('Question file unavailable');
+    return response.json();
+  })
+  .then(data => {
+    if (!Array.isArray(data) || !data.length) throw Error('Question file empty');
+    questions = data;
+    app.setAttribute('aria-busy', 'false');
+    renderHome();
+  })
+  .catch(() => {
+    app.setAttribute('aria-busy', 'false');
+    app.replaceChildren(node('p', '問題を読み込めませんでした。ページを再読み込みしてください。', 'panel'));
+  });

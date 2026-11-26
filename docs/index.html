@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="AZ-104 の問題演習と間違えた問題の復習">
+  <title>AZ-104 問題演習</title>
+  <script>
+    try {
+      document.documentElement.dataset.theme = localStorage.getItem('az104.theme')
+        || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <button class="brand" id="home" type="button" aria-label="ホーム">
+        <span class="brand-mark">AZ</span><span>AZ-104 <span class="brand-secondary">問題演習</span></span>
+      </button>
+      <button id="theme" class="secondary" type="button"></button>
+    </div>
+  </header>
+  <main id="app" class="main" tabindex="-1" aria-busy="true"><p role="status">問題を読み込んでいます…</p></main>
+  <template id="home-view">
+    <div class="intro">
+      <h1 tabindex="-1">AZ-104 問題演習</h1>
+      <p>問題セットやランダム出題を選んで、Azure 管理者の知識を確認。</p>
+    </div>
+    <div class="home-grid">
+      <section class="panel set-panel"><h2>問題セット</h2><div class="mode-grid" data-groups></div></section>
+      <section class="panel"><h2>ランダム出題</h2><div class="mode-grid random-grid" data-random></div></section>
+      <section class="panel review-panel">
+        <div><h2>間違えた問題</h2><p data-review-count></p></div><button type="button" class="primary" data-review>復習を始める</button>
+      </section>
+    </div>
+  </template>
+  <template id="quiz-view">
+    <div class="quiz-head">
+      <div><p class="eyebrow" data-mode></p><h1 tabindex="-1" data-position></h1></div>
+      <span class="score" data-score></span>
+    </div>
+    <progress class="progress" data-progress aria-label="回答の進捗"></progress>
+    <div class="quiz-grid">
+      <section class="panel question-panel" aria-label="問題文">
+        <h2 data-label></h2>
+        <div class="question-content" data-question></div>
+      </section>
+      <section class="panel answer-panel" aria-label="選択肢と判定">
+        <h2>選択肢</h2>
+        <p class="muted instructions" data-instructions></p>
+        <div class="choices" data-choices></div>
+        <div data-feedback role="status" aria-live="polite" aria-atomic="true"></div>
+        <div data-explanation></div>
+        <nav class="quiz-nav" aria-label="問題の移動">
+          <button class="secondary" type="button" data-prev>前の問題</button>
+          <button class="primary" type="button" data-next>次の問題</button>
+        </nav>
+      </section>
+    </div>
+  </template>
+</body>
+</html>
