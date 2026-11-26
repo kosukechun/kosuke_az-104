@@ -2318,14 +2318,13 @@
       "プレミアム ストレージ アカウントを利用し、レプリケーションに ZRS を利用する。",
       "Standard 汎用 v1 アカウントを利用し、レプリケーションに GRS を利用する。"
     ],
-    "answer": [
-      0
-    ],
+    "answer": null,
     "source": [
       "./question-images/q2-13-1219.webp"
     ],
-    "summary": "標準の汎用 v2 ストレージ アカウントで ZRS を選択します。",
-    "detail": "ZRS はプライマリ リージョン内の複数の可用性ゾーンへデータを同期的に複製します。一般的な標準ストレージ アカウントの冗長性変換では、ZRS に対応する Standard GPv2 が選択肢に該当します。GRS と RA-GRS は地域間冗長性の指定です。一部の Premium アカウントでは ZRS での新規作成が可能ですが、標準アカウントの冗長性変換とは区別します。",
+    "note": "標準 GPv2 は該当しますが、現在は Premium SSD ファイル共有も条件次第で該当します。",
+    "summary": "標準 GPv2 は該当しますが、現在は Premium SSD ファイル共有も条件次第で該当します。",
+    "detail": "標準の一般用途ストレージでは Standard GPv2 が ZRS と冗長性のインプレース変換に対応します。現在は Premium のファイル共有でも、対応リージョンで LRS と ZRS の間を変換する際に、Microsoft サポートへの依頼や利用者自身の操作を選べます。Premium ブロック Blob の変換は別の制約があります。設問ではプレミアム アカウントの種類や用途が指定されていないため、一意に絞れません。",
     "refs": [
       "https://learn.microsoft.com/ja-jp/azure/storage/common/redundancy-migration",
       "https://learn.microsoft.com/ja-jp/azure/storage/common/storage-redundancy"
@@ -2475,7 +2474,8 @@
     "summary": "設問の表では VM-B と VM-D が移行候補です。",
     "detail": "VM-A は第 1 世代で OS ディスクが 3 TB のため、第 1 世代の OS ディスク上限 2 TB を超えます。VM-C は BitLocker が有効で、レプリケーション前に無効化が必要です。VM-B と VM-D は第 2 世代、OS ディスクが 100 GB、BitLocker が無効です。第 2 世代の VM に対応するターゲット サイズを選び、実際の移行ではゲスト OS のサポート状態も事前に確認します。",
     "refs": [
-      "https://learn.microsoft.com/ja-jp/azure/site-recovery/hyper-v-azure-support-matrix"
+      "https://learn.microsoft.com/ja-jp/azure/site-recovery/hyper-v-azure-support-matrix",
+      "https://learn.microsoft.com/ja-jp/azure/virtual-machines/generation-2"
     ],
     "figures": [
       "./question-images/q2-19-1225-f1.webp"
@@ -3020,7 +3020,7 @@
       "./question-images/q2-41-1249.webp"
     ],
     "summary": "表にある VM-A から VM-E はすべて Azure VM バックアップの対象です。",
-    "detail": "Azure Backup はサポート対象の Windows と Linux の Azure VM を保護します。自動シャットダウンが有効でも、停止中の VM のバックアップは可能です。VM 内のアプリケーション整合性を取れない場合は、状況に応じてクラッシュ整合性の復旧ポイントになります。表に記載されていない暗号化やディスク構成の制約は、この設問では前提に含まれません。",
+    "detail": "Azure VM Backup は Windows と Linux の VM を保護でき、自動シャットダウンが有効でも対象にできます。ただし、現行の Windows ゲスト エージェントを使うアプリケーション整合性バックアップの公開サポート一覧には Windows Server 2012 R2 がなく、VM-C には対応構成で OS 非依存のエージェントレス クラッシュ整合性バックアップを検討します。停止中の VM も、ゲストの状態によってクラッシュ整合性の復旧ポイントになります。",
     "refs": [
       "https://learn.microsoft.com/ja-jp/azure/backup/backup-support-matrix-iaas"
     ],
@@ -3829,8 +3829,7 @@
     "summary": "内部 Standard Load Balancer に HA ポートを設定し、フロントエンド、バックエンド プール、正常性プローブを1つずつ追加します。",
     "detail": "HA ポートの規則により、同じフロントエンドで TCP/UDP のすべてのポートのフローを分散できます。Subnet-A にある2台の NVA をそれぞれ固有の IP で単一のバックエンド プールへ登録し、正常性プローブで振り分け先を制御します。別々のプールは不要で、Basic SKU では HA ポートを構成できません。",
     "refs": [
-      "https://learn.microsoft.com/ja-jp/azure/load-balancer/load-balancer-ha-ports-overview",
-      "https://learn.microsoft.com/ja-jp/azure/load-balancer/tutorial-high-availability-load-balancer"
+      "https://learn.microsoft.com/ja-jp/azure/load-balancer/load-balancer-ha-ports-overview"
     ],
     "figures": [
       "./question-images/q2-73-1283-f1.webp"
@@ -8499,7 +8498,7 @@
     "id": "q5-13",
     "set": 5,
     "number": 13,
-    "prompt": "App-Aの運用スロットとテストスロットは、どちらも2023年11月1日から毎日バックアップを取ります。運用スロットの保存日数は120日、テストスロットは0日で、どちらも複数のバックアップを保持します。2023年11月10日の時点で、運用スロットのバックアップが1つ保存されているという記述は正しいですか。",
+    "prompt": "App-Aの運用スロットとテストスロットは、どちらも2023年11月1日から毎日バックアップを取ります。運用スロットの保存日数は120日、テストスロットは0日で、どちらも複数のバックアップを保持します。2023年11月10日の時点で、運用スロットのバックアップが1つだけ保存されているという記述は正しいですか。",
     "choices": [
       "はい",
       "いいえ"
@@ -8693,7 +8692,7 @@
       "./question-images/q5-20-1587.webp"
     ],
     "summary": "_backup.filterファイルにFolder2の除外パスを記載します。",
-    "detail": "App Serviceのカスタムバックアップは、サイトのルートに置いた_backup.filterを読んで除外対象を判定します。ファイルには除外するフォルダーやファイルのパスを1行ずつ設定します。ロックはリソース管理操作用で、Webジョブはバックグラウンド処理用です。",
+    "detail": "App Serviceのカスタムバックアップは、サイトのルート（Windowsでは%HOME%\\site\\wwwroot）に置いた_backup.filterを読んで除外対象を判定します。ファイルには、除外するフォルダーやファイルの相対パスを1行ずつ記入します。ロックはリソース管理操作用で、Webジョブはバックグラウンド処理用です。",
     "refs": [
       "https://learn.microsoft.com/azure/app-service/manage-backup"
     ]
@@ -9001,8 +9000,9 @@
       "./question-images/q5-32-1603.webp"
     ],
     "summary": "OVAからオンプレミスのレプリケーションアプライアンスを展開します。",
-    "detail": "VMware用のSite Recoveryアプライアンスは、検出やレプリケーションのための構成をオンプレミス側で提供します。vSphereにOVAテンプレートを展開後、アプライアンスを構成してRecovery Servicesコンテナーとの登録を行います。復旧計画はレプリケートしたVMのフェイルオーバーをまとめる目的で使用します。",
+    "detail": "設問の従来のSite Recoveryの構成では、OVAファイルを取得し、vSphereでOVFテンプレートとして構成サーバーを展開してコンテナーに登録します。現在のモダン化された構成でも、回復の準備としてレプリケーションアプライアンスを配置し、OVFテンプレートまたはPowerShellでセットアップします。復旧計画はVMのフェイルオーバーをまとめる段階で使います。",
     "refs": [
+      "https://learn.microsoft.com/azure/site-recovery/vmware-azure-mobility-install-configuration-mgr",
       "https://learn.microsoft.com/azure/site-recovery/deploy-vmware-azure-replication-appliance-modernized"
     ]
   },
@@ -9353,7 +9353,7 @@
     "id": "q5-46",
     "set": 5,
     "number": 46,
-    "prompt": "Recovery ServicesコンテナーContainer-AはVM-Aのバックアップを毎日取り、インスタントスナップショットを7日間、日次バックアップを30日間保持します。VM-Aは10日前に更新された静的Webサイトをホストしています。既存のVM-Aを10日前の状態に戻すには、どの復元オプションを使いますか。",
+    "prompt": "Recovery ServicesコンテナーContainer-AはVM-Aのバックアップを毎日取り、インスタントスナップショットを7日間、日次バックアップを30日間保持します。VM-Aは10日前に更新された静的Webサイトをホストしています。不要な停止時間を抑えながら既存のVM-Aを10日前の状態に戻すには、どの復元オプションを使いますか。",
     "choices": [
       "ディスクを復元するオプションを使用する。",
       "既存の構成を置き換えるオプションを使用する。",
