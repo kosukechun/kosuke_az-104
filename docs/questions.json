@@ -529,23 +529,26 @@
     "id": "q1-22",
     "set": 1,
     "number": 22,
-    "prompt": "Sub1 に Azure Container Registry の Registry1 と Azure Kubernetes Service の Cluster1 があります。コンテナー イメージ App-A を Cluster1 にデプロイします。Docker イメージを作成する際、どのコマンドを実行しますか。",
+    "prompt": "Sub1 に Azure Container Registry の Registry1 と Azure Kubernetes Service の Cluster1 があります。Dockerfile から App-A のコンテナー イメージを Azure 上でビルドし、そのまま Registry1 にプッシュして Cluster1 へデプロイできる状態にします。どのコマンドを使いますか。",
     "choices": [
       "az acr create",
       "docker run",
       "az acr build",
       "docker build"
     ],
-    "answer": null,
+    "answer": [
+      2
+    ],
     "source": [
       "./question-images/q1-22-1719.webp"
     ],
-    "note": "Docker イメージの作成には az acr build と docker build の両方を使えます。",
-    "summary": "Docker イメージの作成には az acr build と docker build の両方を使えます。",
-    "detail": "クラウド上で Dockerfile をビルドして Registry1 に直接保存するなら az acr build を使います。ローカルで作成するなら docker build も有効で、続けてタグ付けして ACR にプッシュできます。問題文にはビルド場所や同時プッシュの条件がないため、1つの正答には絞れません。",
+    "summary": "az acr build で、Azure 上でのイメージのビルドと Registry1 へのプッシュを行います。",
+    "detail": "az acr build に対象レジストリ、イメージ名とタグ、ビルド コンテキストを指定します。ACR Tasks のクイック タスクが Dockerfile をビルドし、成功したイメージを指定先にプッシュします。docker build は通常ローカルの Docker Engine でビルドし、レジストリへのプッシュは別の操作です。az acr create はレジストリを作成し、docker run は既存イメージからコンテナーを起動します。AKS へのデプロイはイメージを準備した後に行います。",
     "refs": [
-      "https://learn.microsoft.com/azure/container-registry/container-registry-quickstart-task-cli"
-    ]
+      "https://learn.microsoft.com/azure/container-registry/container-registry-quickstart-task-cli",
+      "https://learn.microsoft.com/azure/container-registry/container-registry-tasks-overview"
+    ],
+    "assumption": "元画像にはビルド場所とプッシュの条件がないため、ローカルに Docker はなく、ビルドと Registry1 への保存を1回のコマンドで済ませるものとします。"
   },
   {
     "id": "q1-23",
@@ -1332,25 +1335,28 @@
     "id": "q1-55",
     "set": 1,
     "number": 55,
-    "prompt": "VNET-A に VM-A（Aset-A、Subnet-A）、VM-B（Aset-B、Subnet-B）、VM-C（Aset-A、Subnet-A）があります。VM には動的パブリック IP があり、Standard パブリック Load Balancer LB-A をデプロイ済みです。VM-B は VM-A と可用性セットおよびサブネットが異なりますが、LB-A のバックエンドに追加できますか。",
+    "prompt": "VM-A と VM-C は VNET-A の Subnet-A、可用性セット Aset-A にあります。VM-B は同じリージョンの同じ VNET-A にありますが、Subnet-B、可用性セット Aset-B に属します。Standard パブリック Load Balancer の LB-A は VNET-A を対象とし、VM-A と VM-C がバックエンド プールに入っています。可用性セットとサブネットが異なる VM-B も、同じバックエンド プールに追加できますか。",
     "choices": [
       "はい",
       "いいえ"
     ],
-    "answer": null,
+    "answer": [
+      0
+    ],
     "source": [
       "./question-images/q1-55-1753.webp"
     ],
-    "note": "サブネットや可用性セットの違いだけなら追加できますが、記載の動的パブリック IP のままでは追加できません。",
-    "summary": "サブネットや可用性セットの違いだけなら追加できますが、記載の動的パブリック IP のままでは追加できません。",
-    "detail": "Standard Load Balancer は同一 VNet 内の異なるサブネットや可用性セットの VM を追加できます。ただし表にある動的パブリック IPv4 は Basic SKU を示し、Standard Load Balancer と組み合わせられません。VM-B の Basic IP を外すか Standard に移行すれば追加できます。出題意図と表の構成が食い違うため、採点対象外です。",
+    "summary": "はい。同じ仮想ネットワークであれば、異なる可用性セットやサブネットの VM も追加できます。",
+    "detail": "リージョンの Standard Load Balancer は、1つの仮想ネットワーク内の VM をバックエンド プールに登録できます。VM-B は VM-A と同じ VNET-A にあるので、Subnet-B と Aset-B に分かれていても追加できます。パブリック Load Balancer のフロントエンドが受信宛先となるため、各バックエンド VM に個別のパブリック IP は不要です。",
     "refs": [
       "https://learn.microsoft.com/azure/load-balancer/skus",
-      "https://learn.microsoft.com/azure/load-balancer/backend-pool-management"
+      "https://learn.microsoft.com/azure/load-balancer/tutorial-multi-availability-sets-portal",
+      "https://learn.microsoft.com/azure/load-balancer/components"
     ],
     "figures": [
       "./question-images/q1-55-1753-f1.webp"
-    ]
+    ],
+    "assumption": "元画像の動的パブリック IPv4 は旧 Basic SKU を示すため、各 VM の個別パブリック IP は取り外し済みとします。"
   },
   {
     "id": "q1-56",
@@ -1524,24 +1530,29 @@
     "id": "q1-63",
     "set": 1,
     "number": 63,
-    "prompt": "Subscription1 で app-A（.NET Core 3.1）、Webapp-B（ASP.NET V4.7）、WebApp3（PHP 7.3）、WebApp4（Ruby 2.8）の4つの Web アプリを作成します。必要な App Service プランの最小数はいくつですか。",
+    "prompt": "Subscription1 の同じ Azure リージョンで、次の4つの Web アプリを App Service にデプロイします。各プランには十分な処理能力があり、同じ OS のアプリはプランを共有できます。\n\n・app-A: ASP.NET Core (.NET 10)\n・Webapp-B: ASP.NET (.NET Framework 4.8)\n・WebApp3: PHP 8.4 (Linux の組み込みランタイム)\n・WebApp4: Ruby 3.4 (Linux のカスタム コンテナー)\n\n必要な App Service プランの最小数はいくつですか。",
     "choices": [
       "1",
       "2",
       "3",
       "4"
     ],
-    "answer": null,
+    "answer": [
+      1
+    ],
     "source": [
       "./question-images/q1-63-1761.webp"
     ],
-    "note": "原文の Ruby 2.8 は実在しないため、指定条件のままではデプロイできません。",
-    "summary": "原文の Ruby 2.8 は実在しないため、指定条件のままではデプロイできません。",
-    "detail": "OS の種類で分類するという出題意図では、ASP.NET Framework 4.7 は Windows、PHP や通常の Ruby は Linux に分け、.NET Core は対応する側に配置するため2プランを想定したと考えられます。ただし Ruby は2.7の次が3.0で、Ruby 2.8 のランタイムはありません。指定されたバージョンを修正し、現在の対応ランタイムやカスタム コンテナーの可否を確認する必要があります。",
+    "summary": "最小2つです。Windows プランと Linux プランを1つずつ用意します。",
+    "detail": "App Service プランは OS を指定して作成するため、Windows と Linux のアプリは同じプランに配置できません。.NET Framework 4.8 の Webapp-B を Windows プランに配置します。ASP.NET Core の app-A は Linux でも動作し、PHP の WebApp3 と Ruby の WebApp4 も Linux で動くため、この3つは1つの Linux プランで実行できます。組み込みランタイムとカスタム コンテナーの指定は各アプリで行います。",
     "refs": [
       "https://learn.microsoft.com/azure/app-service/overview-hosting-plans",
+      "https://learn.microsoft.com/azure/app-service/quickstart-dotnetcore",
+      "https://learn.microsoft.com/azure/app-service/quickstart-arm-template?pivots=platform-linux",
+      "https://learn.microsoft.com/azure/app-service/quickstart-custom-container",
       "https://www.ruby-lang.org/en/downloads/releases/"
-    ]
+    ],
+    "assumption": "元画像の Ruby 2.8 は実在しないため、Ruby 3.4 を含む Linux コンテナーに置き換え、.NET と PHP も現行の構成に更新しています。"
   },
   {
     "id": "q1-64",
@@ -2311,24 +2322,26 @@
     "id": "q2-13",
     "set": 2,
     "number": 13,
-    "prompt": "Azure サポートによるライブ マイグレーションを使って、ストレージ アカウントでゾーン冗長ストレージ（ZRS）を利用する必要があります。どのストレージ アカウントとレプリケーションの組み合わせを選びますか。",
+    "prompt": "複数のストレージ アカウントを含む Azure サブスクリプションを利用しています。対象のアカウントでは Blob、Files、Queue、Table を同じアカウントで使い、冗長性をゾーン冗長ストレージ（ZRS）へ移行する必要があります。どの構成を選びますか。",
     "choices": [
       "Standard 汎用 v2 アカウントを利用し、レプリケーションに ZRS を利用する。",
       "プレミアム ストレージ アカウントを利用し、レプリケーションに RA-GRS を利用する。",
       "プレミアム ストレージ アカウントを利用し、レプリケーションに ZRS を利用する。",
       "Standard 汎用 v1 アカウントを利用し、レプリケーションに GRS を利用する。"
     ],
-    "answer": null,
+    "answer": [
+      0
+    ],
     "source": [
       "./question-images/q2-13-1219.webp"
     ],
-    "note": "標準 GPv2 は該当しますが、現在は Premium SSD ファイル共有も条件次第で該当します。",
-    "summary": "標準 GPv2 は該当しますが、現在は Premium SSD ファイル共有も条件次第で該当します。",
-    "detail": "標準の一般用途ストレージでは Standard GPv2 が ZRS と冗長性のインプレース変換に対応します。現在は Premium のファイル共有でも、対応リージョンで LRS と ZRS の間を変換する際に、Microsoft サポートへの依頼や利用者自身の操作を選べます。Premium ブロック Blob の変換は別の制約があります。設問ではプレミアム アカウントの種類や用途が指定されていないため、一意に絞れません。",
+    "summary": "標準の汎用 v2（GPv2）アカウントで ZRS を選びます。",
+    "detail": "標準 GPv2 アカウントは Blob、Files、Queue、Table をサポートし、対応リージョンで ZRS を使用できます。ZRS はプライマリ リージョンの可用性ゾーン間にデータを同期複製します。Premium の一部のアカウントも ZRS に対応しますが、Premium は共有ファイルやブロック Blob など用途別で、設問の4サービスを同じアカウントで利用する条件を満たしません。",
     "refs": [
-      "https://learn.microsoft.com/ja-jp/azure/storage/common/redundancy-migration",
-      "https://learn.microsoft.com/ja-jp/azure/storage/common/storage-redundancy"
-    ]
+      "https://learn.microsoft.com/ja-jp/azure/storage/common/storage-account-overview",
+      "https://learn.microsoft.com/ja-jp/azure/storage/common/redundancy-migration"
+    ],
+    "assumption": "移行対象は Blob、Files、Queue、Table を同じアカウントで利用する標準の汎用ストレージとします。"
   },
   {
     "id": "q2-14",
@@ -2862,46 +2875,52 @@
     "id": "q2-35",
     "set": 2,
     "number": 35,
-    "prompt": "Azure サブスクリプション Sub1 にカスタム RBAC ロール Role-A を作成し、Sub1 のリソース グループだけで割り当てます。リソース グループ自体へのアクセス許可を制限し、その中にあるリソースのすべてのアクションは許可します。ロール定義の assignableScopes に示された空欄 A には何を指定しますか。",
+    "prompt": "Azure サブスクリプション Sub1 に、RG-A と RG-B というリソース グループがあります。カスタム RBAC ロール Role-A を、RG-A またはその配下のリソースだけに割り当てられるようにします。ロール定義の assignableScopes にどの値を指定しますか。<subscription-id> は Sub1 のサブスクリプション ID です。",
     "choices": [
-      "/*",
-      "/subscriptions/c2345c66-2er5-55cy-59b6-4fg67576486y/*",
-      "/subscriptions/c2345c66-2er5-55cy-59b6-4fg67576486y/resourceGroups/*",
-      "/subscriptions/c2345c66-2er5-55cy-59b6-4fg67576486y/user"
+      "[\"/\"]",
+      "[\"/subscriptions/<subscription-id>\"]",
+      "[\"/subscriptions/<subscription-id>/resourceGroups/RG-A\"]",
+      "[\"/subscriptions/<subscription-id>/resourceGroups/*\"]"
     ],
-    "answer": null,
+    "answer": [
+      2
+    ],
     "source": [
       "./question-images/q2-35-1241.webp",
       "./question-images/q2-35-1242.webp"
     ],
-    "note": "選択肢に有効な割り当て可能スコープがありません。",
-    "summary": "選択肢に有効な割り当て可能スコープがありません。",
-    "detail": "Azure RBAC の assignableScopes は実在するスコープを指定する設定で、ワイルドカードはサポートされません。特定のリソース グループだけに定義を公開する場合は /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName} を個別に列挙します。サブスクリプション全体を割り当て可能にする場合は /subscriptions/{subscriptionId} を指定し、実際の割り当てをリソース グループで作成します。",
+    "summary": "assignableScopes に RG-A の完全なリソース ID を指定します。",
+    "detail": "assignableScopes はカスタム ロールが割り当て可能になる範囲です。RG-A の ID を指定すれば、そのグループと配下のリソースに範囲を絞れます。サブスクリプションを指定すると RG-B も対象になり、ワイルドカードでリソース グループを指定することはできません。アクセスの付与自体は、別途ロール割り当てを作成したときに行われます。",
     "refs": [
-      "https://learn.microsoft.com/ja-jp/azure/role-based-access-control/custom-roles"
-    ]
+      "https://learn.microsoft.com/ja-jp/azure/role-based-access-control/custom-roles",
+      "https://learn.microsoft.com/ja-jp/azure/role-based-access-control/scope-overview"
+    ],
+    "assumption": "割り当て先は Sub1 内の既存リソース グループ RG-A とその配下に限定します。"
   },
   {
     "id": "q2-36",
     "set": 2,
     "number": 36,
-    "prompt": "Azure サブスクリプション Sub1 にカスタム RBAC ロール Role-A を作成し、Sub1 のリソース グループだけで割り当てます。リソース グループ自体へのアクセス許可を制限し、その中にあるリソースのすべてのアクションは許可します。Actions に * が設定されているロール定義で、NotActions の空欄 B には何を指定しますか。",
+    "prompt": "Azure サブスクリプション Sub1 で、カスタム RBAC ロール Role-A の Actions に「*」を指定します。このロールからリソース グループ自体の作成・更新と削除だけを除外します。グループ配下のリソースを管理する権限は維持します。NotActions にどの操作を指定しますか。",
     "choices": [
-      "Microsoft.Authorization/*",
-      "Microsoft.Resources/*",
-      "Microsoft.Security/*"
+      "Microsoft.Authorization/roleAssignments/write と Microsoft.Authorization/roleAssignments/delete",
+      "Microsoft.Resources/subscriptions/resourceGroups/write と Microsoft.Resources/subscriptions/resourceGroups/delete",
+      "Microsoft.Resources/deployments/write と Microsoft.Resources/deployments/delete"
     ],
-    "answer": null,
+    "answer": [
+      1
+    ],
     "source": [
       "./question-images/q2-36-1243.webp",
       "./question-images/q2-36-1244.webp"
     ],
-    "note": "制限したい操作が具体的に示されていないため、NotActions を一意に選べません。",
-    "summary": "制限したい操作が具体的に示されていないため、NotActions を一意に選べません。",
-    "detail": "ロールの権限から特定の管理操作を除くときは NotActions を使います。たとえばアクセス制御の変更を除外する場合と、リソース グループ自体の作成・削除を除外する場合とでは、指定するプロバイダー操作が異なります。NotActions はこのロールの Actions から操作を引く設定なので、別のロールから付与された権限の明示的な拒否にはなりません。",
+    "summary": "リソース グループの write と delete を NotActions に指定します。",
+    "detail": "Microsoft.Resources/subscriptions/resourceGroups/write はリソース グループ自体の作成と更新、同じパスの delete は削除です。この2つを NotActions に指定すると、このロールの Actions から該当する操作が除外されます。ロール割り当てや ARM デプロイは別の操作です。別のロールを通じて付与された権限には、この除外は適用されません。",
     "refs": [
-      "https://learn.microsoft.com/ja-jp/azure/role-based-access-control/role-definitions#notactions"
-    ]
+      "https://learn.microsoft.com/ja-jp/azure/role-based-access-control/role-definitions#notactions",
+      "https://learn.microsoft.com/en-us/azure/role-based-access-control/permissions/management-and-governance"
+    ],
+    "assumption": "除外対象は、リソース グループ自体の作成・更新と削除を行う管理プレーン操作に限定します。"
   },
   {
     "id": "q2-37",
@@ -3594,24 +3613,26 @@
     "id": "q2-64",
     "set": 2,
     "number": 64,
-    "prompt": "東日本リージョンの VNET-A に、Windows Server 2016 の VM-A と VM-B、Ubuntu 16.04 LTS の VM-C と VM-D があります。すべての VM 間の接続を継続的に監視し、パケット損失や待ち時間を計測して通信の異常を検出する必要があります。\n\n解決策：Azure Network Watcher で1つの接続モニターを作成し、仮想マシン間で1対1となる通信経路を設定する。\n\nこの解決策で目標を達成できますか。",
+    "prompt": "東日本リージョンの VNET-A に、監視対象の Azure 仮想マシン VM-A、VM-B、VM-C、VM-D があります。4台すべての VM 間の接続を双方向で継続的に監視し、到達性と往復時間を測定する必要があります。\n\n解決策：Azure Network Watcher で接続モニターを1つ作成し、送信元を VM-A、宛先を VM-B とするテストだけを登録します。\n\nこの解決策で目標を達成できますか。",
     "choices": [
       "はい",
       "いいえ"
     ],
-    "answer": null,
+    "answer": [
+      1
+    ],
     "source": [
       "./question-images/q2-64-1274.webp"
     ],
-    "note": "単一の1対1経路では不足しますが、1つの接続モニターに必要な全経路を構成することはできます。",
-    "summary": "単一の1対1経路では不足しますが、1つの接続モニターに必要な全経路を構成することはできます。",
-    "detail": "接続モニターはテスト グループ内に複数の送信元と宛先を設定できます。問題文の「1対1となる通信経路を設定」が1ペアだけを指すなら、4台の相互通信は網羅できません。すべての必要なペアを個別テストとして設定する意味なら要件を満たせます。設問は設定するペア数を指定していないため、一意の採点はできません。",
+    "summary": "いいえ。VM-A から VM-B へのテストだけでは、4台の相互通信を網羅できません。",
+    "detail": "接続モニターのテストは指定した送信元から宛先への通信を測ります。VM-A から VM-B のテストだけでは、逆方向の VM-B から VM-A や、VM-C・VM-D が関わる経路を測定できません。接続モニターは1つでも、テスト グループに必要な送信元・宛先の組み合わせを追加すれば、複数の経路を継続的に監視できます。",
     "refs": [
       "https://learn.microsoft.com/ja-jp/azure/network-watcher/connection-monitor-overview"
     ],
     "figures": [
       "./question-images/q2-64-1274-f1.webp"
-    ]
+    ],
+    "assumption": "接続モニターに登録する経路は、VM-A から VM-B への片方向1本だけとします。"
   },
   {
     "id": "q2-65",
@@ -3739,24 +3760,26 @@
     "id": "q2-70",
     "set": 2,
     "number": 70,
-    "prompt": "Azure Storage アカウント mystorageaccount を使用しています。オンプレミスの仮想マシン イメージを images-A という名前のコンテナーにコピーする予定です。イメージを置くコンテナーを作成するには、どのコマンドを実行しますか。",
+    "prompt": "Azure Storage アカウント mystorageaccount を使用しています。オンプレミスの仮想マシン イメージを格納するため、images-a という新しい Blob コンテナーを AzCopy で作成します。どのコマンドを実行しますか。",
     "choices": [
-      "azcopy make \"https://mystorageaccount.blob.core.windows.net/images-A\"",
-      "azcopy sync \"https://mystorageaccount.blob.core.windows.net/images-A\"",
-      "azcopy copy \"https://mystorageaccount.blob.core.windows.net/images-A\"",
-      "azcopy load \"https://mystorageaccount.blob.core.windows.net/images-A\""
+      "azcopy make \"https://mystorageaccount.blob.core.windows.net/images-a\"",
+      "azcopy sync \"https://mystorageaccount.blob.core.windows.net/images-a\"",
+      "azcopy copy \"https://mystorageaccount.blob.core.windows.net/images-a\"",
+      "azcopy load \"https://mystorageaccount.blob.core.windows.net/images-a\""
     ],
-    "answer": null,
+    "answer": [
+      0
+    ],
     "source": [
       "./question-images/q2-70-1280.webp"
     ],
-    "note": "作成サブコマンドは azcopy make ですが、出典の images-A は無効なコンテナー名です。",
-    "summary": "作成サブコマンドは azcopy make ですが、出典の images-A は無効なコンテナー名です。",
-    "detail": "AzCopy で Blob コンテナーを作成するには azcopy make とコンテナー URL を指定します。Azure Blob Storage のコンテナー名には大文字を使えないため、実行するには末尾を /images-a などに変更する必要があります。原文のコマンドはすべて大文字 A を含むため、そのまま実行して対象を作成できる選択肢はありません。",
+    "summary": "azcopy make にコンテナーの URL を指定します。",
+    "detail": "azcopy make は、URL で指定した Blob コンテナーなどを作成するサブコマンドです。ここでは https://mystorageaccount.blob.core.windows.net/images-a を指定します。azcopy copy は転送、azcopy sync は同期用で、azcopy load はこの作成操作のサブコマンドではありません。コンテナー名には小文字を使用します。",
     "refs": [
       "https://learn.microsoft.com/ja-jp/azure/storage/common/storage-ref-azcopy-make",
       "https://learn.microsoft.com/ja-jp/rest/api/storageservices/naming-and-referencing-containers--blobs--and-metadata"
-    ]
+    ],
+    "assumption": "コンテナー名を Azure の命名規則に従って images-a とし、AzCopy は作成権限のある ID で認証済みとします。"
   },
   {
     "id": "q2-71",
@@ -3955,22 +3978,24 @@
     "id": "q2-79",
     "set": 2,
     "number": 79,
-    "prompt": "会社は example.microsoft.com という Microsoft Entra テナントで Azure サブスクリプションを利用しています。管理者が test.example.com.microsoft.com という新しい Microsoft Entra テナントを作成します。この新テナントで、新しいユーザー アカウントを作成する必要があります。\n\n解決策：グローバル管理者権限を持つユーザーにアカウント作成を指示します。\n\nこの解決策は目標を達成しますか。",
+    "prompt": "既存の Microsoft Entra テナントを持つ会社が、新しい Microsoft Entra テナントを作成しました。新しいテナントでユーザー アカウントを作成する必要があります。\n\n解決策：新しいテナントのグローバル管理者に、そのテナント内でユーザー アカウントを作成するよう指示します。\n\nこの解決策で目標を達成できますか。",
     "choices": [
       "はい",
       "いいえ"
     ],
-    "answer": null,
+    "answer": [
+      0
+    ],
     "source": [
       "./question-images/q2-79-1291.webp"
     ],
-    "note": "新しいテナントでグローバル管理者に割り当てられているかによって判定が変わります。",
-    "summary": "新しいテナントでグローバル管理者に割り当てられているかによって判定が変わります。",
-    "detail": "グローバル管理者は、そのロールが割り当てられている Microsoft Entra テナントでユーザーを作成できます。既存テナントのグローバル管理者の権限は、新しいテナントへ自動では引き継がれません。設問は対象ユーザーがどちらのテナントでロールを持つか明記していないため、はい／いいえを一意に選べません。",
+    "summary": "はい。新しいテナントのグローバル管理者は、そのテナントにユーザーを作成できます。",
+    "detail": "Microsoft Entra のグローバル管理者は、ロールを割り当てられたテナント内でユーザーを作成できます。この設問では対象の新テナントでロールが有効です。既存のテナントや Azure サブスクリプションだけの管理権限では、新しいテナントのディレクトリ オブジェクトを管理できません。ユーザー作成のために権限を新規に割り当てる場合は、ユーザー管理者などのより限定的なロールも利用できます。",
     "refs": [
       "https://learn.microsoft.com/ja-jp/entra/fundamentals/how-to-create-delete-users",
       "https://learn.microsoft.com/ja-jp/entra/identity/role-based-access-control/permissions-reference#global-administrator"
-    ]
+    ],
+    "assumption": "指示を受けるユーザーは、新しく作成した Microsoft Entra テナントでグローバル管理者ロールを有効に持っています。"
   },
   {
     "id": "q2-80",
@@ -4385,7 +4410,7 @@
     "id": "q3-13",
     "set": 3,
     "number": 13,
-    "prompt": "example.com の Microsoft 365 グループ Group-D のメンバーは誰ですか。割り当て済みのメンバーシップは管理者が随時実行しています。",
+    "prompt": "example.com の Microsoft 365 グループ Group-D のメンバーシップは「割り当て済み」です。User-A、User-C、User-D には Office ライセンスがあり、User-B にはありません。Group-D は当初空で、管理者がライセンスを持つユーザー全員を手動で追加しました。その後のメンバー変更がない場合、Group-D のメンバーは誰ですか。",
     "choices": [
       "User-A と User-D のみ",
       "User-A と User-B のみ",
@@ -4393,20 +4418,22 @@
       "User-A と User-B と User-D のみ",
       "User-A と User-C と User-D のみ"
     ],
-    "answer": null,
+    "answer": [
+      4
+    ],
     "source": [
       "./question-images/q3-13-1329.webp"
     ],
-    "note": "提示情報だけでは Group-D のメンバーを特定できません。",
-    "summary": "提示情報だけでは Group-D のメンバーを特定できません。",
-    "detail": "Group-D のメンバーシップは「割り当て済み」です。管理者がメンバーを適宜割り当てるという記述は、誰を割り当てたかを示していません。Microsoft 365 グループは割り当て済み型でもライセンス欄の「はい」から自動的にメンバーが決まることはありません。提示された選択肢から一意には採点できません。",
+    "summary": "Group-D のメンバーは User-A、User-C、User-D です。",
+    "detail": "この 3 人は、管理者がライセンスの一覧を参照して実際に Group-D に追加したユーザーです。「割り当て済み」のグループでは、メンバーの追加や削除を明示的に行います。ライセンスの有無がメンバーシップを自動で変更するわけではありません。User-B が後日ライセンスを取得しても、Group-D に追加する操作が必要です。",
     "refs": [
       "https://learn.microsoft.com/ja-jp/entra/fundamentals/concept-learn-about-groups"
     ],
     "figures": [
       "./question-images/q3-13-1329-f1.webp",
       "./question-images/q3-13-1329-f2.webp"
-    ]
+    ],
+    "assumption": "原資料には Group-D に実際に割り当てられたメンバーの記載がないため、管理者が既存の Office ライセンスの一覧を見て対象者を手動追加した、という条件を補いました。"
   },
   {
     "id": "q3-14",
@@ -4685,27 +4712,29 @@
     "id": "q3-25",
     "set": 3,
     "number": 25,
-    "prompt": "ポート 3389 で VM-A、ポート 3390 で VM-B にインターネットから RDP アクセスできるようにします。内部ロード バランサー LB-A に新しい受信 NAT 規則を設定するとき、どのコンポーネントを使用しますか。",
+    "prompt": "VNET-A には内部ロード バランサー LB-A とパブリック Standard Load Balancer LB-B があります。LB-B の受信 NAT 規則を使い、指定の外部クライアントが TCP 3389 で VM-A、TCP 3390 で VM-B に RDP 接続できるようにします。クライアントが接続を開始するとき、宛先になるコンポーネントはどれですか。",
     "choices": [
       "NAT Gateway",
-      "バックエンド プール（Back-A）",
-      "フロントエンド IP アドレス（Front-A）",
+      "バックエンド プール",
+      "LB-B のパブリック フロントエンド IP アドレス",
       "ネットワーク セキュリティ グループ"
     ],
-    "answer": null,
+    "answer": [
+      2
+    ],
     "source": [
       "./question-images/q3-25-1341.webp"
     ],
-    "note": "内部ロード バランサー LB-A のままでは、インターネットから直接 RDP 接続できません。",
-    "summary": "内部ロード バランサー LB-A のままでは、インターネットから直接 RDP 接続できません。",
-    "detail": "受信 NAT 規則で外部接続を受けるコンポーネントはフロントエンド IP ですが、LB-A は内部ロード バランサーでありフロントエンドはプライベート IP です。インターネットから直接到達させるという前提なら、表のパブリック ロード バランサー LB-B の公開フロントエンド IP と受信 NAT 規則が必要です。LB-A に規則を設定するという原文の条件と両立しないため、採点対象外とします。",
+    "summary": "外部クライアントは LB-B のパブリック フロントエンド IP に接続します。",
+    "detail": "クライアントは同じパブリック フロントエンド IP に対して宛先ポートを変えて接続します。受信 NAT 規則がそれぞれのフロントエンド ポートを該当する VM の RDP ポートに転送します。バックエンド プールは転送先の VM をまとめるもので、公開接続の宛先はフロントエンドです。NAT Gateway はインターネットへの送信接続に使用し、NSG はネットワーク トラフィックの許可・拒否を制御します。",
     "refs": [
       "https://learn.microsoft.com/ja-jp/azure/load-balancer/inbound-nat-rules",
       "https://learn.microsoft.com/ja-jp/azure/load-balancer/load-balancer-overview"
     ],
     "figures": [
       "./question-images/q3-25-1341-f1.webp"
-    ]
+    ],
+    "assumption": "原資料の指定先 LB-A は内部ロード バランサーです。インターネットから直接アクセスする要件に合わせ、原資料の表にあるパブリック ロード バランサー LB-B に修正しました。"
   },
   {
     "id": "q3-26",
@@ -5382,24 +5411,27 @@
     "id": "q3-50",
     "set": 3,
     "number": 50,
-    "prompt": "AKS で Azure Container Registry のイメージを使ってアプリケーションをデプロイするために、どのコマンドを使いますか。",
+    "prompt": "Azure Container Registry にあるイメージを利用して AKS にアプリケーションをデプロイします。クラスタにイメージの取得権限があり、そのイメージを指定した Kubernetes Deployment のマニフェスト app.yaml は作成済みです。このファイルをクラスタに適用するには、どのコマンドを使いますか。",
     "choices": [
       "kubectl api-resources",
       "docker run",
       "kubectl run",
       "kubectl apply"
     ],
-    "answer": null,
+    "answer": [
+      3
+    ],
     "source": [
       "./question-images/q3-50-1376.webp"
     ],
-    "note": "条件により kubectl run と kubectl apply の両方が使えます。",
-    "summary": "条件により kubectl run と kubectl apply の両方が使えます。",
-    "detail": "kubectl run --image でレジストリのイメージから Pod を作れます。Deployment などを記述したマニフェストがある場合は kubectl apply で AKS に適用できます。Microsoft Learn の AKS チュートリアルは Deployment マニフェストに ACR のイメージを記述して kubectl apply を使いますが、原文は Deployment やマニフェストを指定していないため、選択肢から一意に採点できません。いずれの場合にもクラスタにイメージの取得権限が必要です。",
+    "summary": "kubectl apply -f app.yaml で Deployment のマニフェストを適用します。",
+    "detail": "kubectl apply はマニフェストの宣言を使って、指定された Kubernetes リソースを作成または更新します。Deployment は指定されたコンテナー イメージを使用する Pod のレプリカを管理します。kubectl run はイメージを指定して個別の Pod を作る操作で、Deployment マニフェストの適用には使用しません。docker run は Docker のコンテナーを起動し、kubectl api-resources は利用できる API リソースを表示します。",
     "refs": [
       "https://learn.microsoft.com/ja-jp/azure/aks/tutorial-kubernetes-deploy-application",
+      "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
       "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_run/"
-    ]
+    ],
+    "assumption": "原資料の「デプロイ」を、用意済みの Kubernetes Deployment マニフェストを適用する操作と明記しました。"
   },
   {
     "id": "q3-51",
@@ -5715,25 +5747,28 @@
     "id": "q3-64",
     "set": 3,
     "number": 64,
-    "prompt": "Sub1 の VNET-A に対して、期間が 2023 年 6 月 1 日から 6 月 4 日に設定されたアラート処理ルール Alert-A があり、user1@example.com へのメール送信アクション グループ Action-A が関連付けられています。6 月 5 日に VNET-A にタグを追加すると、メールが送信されますか。",
+    "prompt": "Sub1 の VNET-A へのタグ追加で発火するアクティビティ ログ アラートには、user1@example.com へメールを送るアクション グループ Action-A が設定されています。アラート処理ルール Alert-A が通知を抑制するのは 2023 年 6 月 1 日から 6 月 4 日までです。抑制期間外の 6 月 5 日に VNET-A へタグを追加してアラートが発火すると、メールが送信されますか。",
     "choices": [
       "はい",
       "いいえ"
     ],
-    "answer": null,
+    "answer": [
+      0
+    ],
     "source": [
       "./question-images/q3-64-1390.webp"
     ],
-    "note": "アクション グループを適用するルールと、通知を抑制するルールでは結論が変わります。",
-    "summary": "アクション グループを適用するルールと、通知を抑制するルールでは結論が変わります。",
-    "detail": "6 月 5 日はアラート処理ルールの適用期間外です。Action-A が期間内だけ処理ルールで追加されるなら、期間外にはそのルール由来のメールは送信されません。Action-A がアラート ルール本体にあり、期間内の処理ルールが抑制する設定なら、その抑制が終わった 6 月 5 日はメールが送信されます。原文の構成では、ルールのアクションの種類とアラートの発火条件が十分に指定されていません。",
+    "summary": "はい。6 月 5 日は抑制期間外なので、Action-A がメールを送信します。",
+    "detail": "アラート ルールがタグ追加のイベントを検知して発火すると、通常は Action-A が実行されます。スケジュール付きの通知抑制は設定期間中のアラートにだけ適用されます。6 月 5 日は抑制期間外のため Action-A が有効です。抑制期間中でもアラートは発火しますが、通知や関連アクションの実行を止められます。",
     "refs": [
-      "https://learn.microsoft.com/ja-jp/azure/azure-monitor/alerts/alerts-processing-rules"
+      "https://learn.microsoft.com/ja-jp/azure/azure-monitor/alerts/alerts-processing-rules",
+      "https://learn.microsoft.com/ja-jp/azure/azure-monitor/alerts/alerts-create-activity-log-alert-rule"
     ],
     "figures": [
       "./question-images/q3-64-1390-f1.webp",
       "./question-images/q3-64-1390-f2.webp"
-    ]
+    ],
+    "assumption": "原資料であいまいだったアクションの所属とルールの種類を補いました。Action-A はアラート ルール自体の設定で、Alert-A は期間限定の通知抑制です。"
   },
   {
     "id": "q3-65",
@@ -6001,28 +6036,29 @@
     "id": "q3-76",
     "set": 3,
     "number": 76,
-    "prompt": "RG-A には VM1、Recovery Services コンテナー RSV1、Azure SQL Database DB1 があります。原文では DB1 を RSV1 にバックアップすると記載されています。RG-A の削除が失敗したとき、最初に何をすべきですか。",
+    "prompt": "リソース グループ RG-A には Azure VM の VM1 と Recovery Services コンテナー RSV1 があります。VM1 上の SQL Server データベース DB1 は RSV1 で保護されています。RG-A の削除は、RSV1 にバックアップ項目が残っているため失敗しました。DB1 のバックアップを保有する必要がない場合、RG-A を削除できるようにするため最初に何をしますか。",
     "choices": [
       "DB1 を停止する。",
-      "RSV1 のデータを削除する。",
+      "RSV1 で DB1 のバックアップ保護を停止し、バックアップ データを削除する。",
       "VM1 を削除する。",
       "VM1 を停止する。"
     ],
-    "answer": null,
+    "answer": [
+      1
+    ],
     "source": [
       "./question-images/q3-76-1403.webp"
     ],
-    "note": "Azure SQL Database のバックアップを Recovery Services コンテナーに置く前提は成立しません。",
-    "summary": "Azure SQL Database のバックアップを Recovery Services コンテナーに置く前提は成立しません。",
-    "detail": "Azure SQL Database（PaaS）にはサービスに組み込まれた自動バックアップと長期保有機能があります。Recovery Services コンテナーで SQL を保護する Azure Backup の対象は Azure VM 上で稼働する SQL Server です。後者を意図した設問であれば、VM を停止するのではなく、対象バックアップ項目の保護を停止し、バックアップ データや登録などの依存関係を解除してからコンテナーを削除します。",
+    "summary": "RSV1 の DB1 バックアップ項目で保護を停止し、バックアップ データを削除します。",
+    "detail": "Recovery Services コンテナーを含むリソース グループを削除するには、コンテナーに残る保護対象や関連付けを解除する必要があります。DB1 の保護を停止して既存のバックアップ データを削除した後、必要に応じて SQL Server の登録や論理削除済みのバックアップを処理します。VM やデータベースを停止・削除しても、コンテナーに保存されたバックアップ項目は自動では解消されません。",
     "refs": [
-      "https://learn.microsoft.com/ja-jp/azure/azure-sql/database/automated-backups-overview",
-      "https://learn.microsoft.com/ja-jp/azure/backup/backup-azure-sql-database",
+      "https://learn.microsoft.com/ja-jp/azure/backup/manage-monitor-sql-database-backup",
       "https://learn.microsoft.com/ja-jp/azure/backup/backup-azure-delete-vault"
     ],
     "figures": [
       "./question-images/q3-76-1403-f1.webp"
-    ]
+    ],
+    "assumption": "原資料の Azure SQL Database は Recovery Services コンテナーで直接保護できないため、VM1 上の SQL Server データベースに修正しました。"
   },
   {
     "id": "q3-77",
@@ -7072,21 +7108,26 @@
     "id": "q4-38",
     "set": 4,
     "number": 38,
-    "prompt": "VNET-A に Subnet-A と Subnet-B が関連付けられています。VM-A にアプリケーションセキュリティグループ ASG-A を適用するには、何をすべきですか。",
+    "prompt": "VNET-A に Subnet-A と Subnet-B があり、同じ仮想ネットワーク内の VM-A にアプリケーションセキュリティグループ ASG-A を適用する必要があります。どの操作を行いますか。",
     "choices": [
       "ASG-A のプロパティを変更する。",
       "LB-A を ASG-A に関連付ける。",
       "NIC-A を ASG-A に関連付ける。",
       "NIC-B を ASG-A に関連付ける。"
     ],
-    "answer": null,
+    "answer": [
+      2
+    ],
     "source": [
       "./question-images/q4-38-1473.webp"
     ],
-    "note": "元の画像に VM-A とネットワークインターフェイスの対応関係がありません。",
     "refs": [
-      "https://learn.microsoft.com/azure/virtual-network/application-security-groups"
-    ]
+      "https://learn.microsoft.com/azure/virtual-network/application-security-groups",
+      "https://learn.microsoft.com/azure/virtual-network/tutorial-filter-network-traffic"
+    ],
+    "assumption": "元画像に記載のない VM とネットワークインターフェイスの対応を補いました。NIC-A は VM-A に、NIC-B は別の VM に接続されています。",
+    "summary": "VM-A のネットワークインターフェイスである NIC-A を ASG-A に追加します。",
+    "detail": "アプリケーションセキュリティグループのメンバーはネットワークインターフェイスです。VM-A が使用している NIC-A を ASG-A に関連付けると、ネットワークセキュリティグループのルールで ASG-A を送信元または宛先に指定できます。LB-A や別の VM の NIC-B を登録しても、VM-A は ASG-A のメンバーになりません。"
   },
   {
     "id": "q4-39",
@@ -7150,19 +7191,24 @@
     "id": "q4-41",
     "set": 4,
     "number": 41,
-    "prompt": "App-A は Azure Load Balancer の背後で実行されています。VM の NSG は優先度100で送信元 128.23.5.7 の TCP 3389 を許可し、優先度200では全送信元の同ポートを拒否します。128.23.5.7 からの接続が失敗しています。優先度200の規則を削除すれば接続できますか。",
+    "prompt": "App-A は Azure Load Balancer の背後で稼働しています。バックエンドの NSG は優先度100で送信元 128.23.5.7 からの TCP 3389 を許可し、優先度200で全送信元からの同ポートを拒否します。既定の優先度65001では AzureLoadBalancer を許可しています。128.23.5.7 からの新規接続が失敗しています。優先度200の規則を削除すれば、接続できますか。",
     "choices": [
       "はい",
       "いいえ"
     ],
-    "answer": null,
+    "answer": [
+      0
+    ],
     "source": [
       "./question-images/q4-41-1478.webp"
     ],
-    "note": "到達性を決めるロードバランサーの正常性プローブのポートと負荷分散規則が画像にありません。プローブが TCP 3389 なら、優先度200の拒否が既定のプローブ許可より先に評価されるため、拒否を削除すると到達性を回復できる場合があります。",
     "refs": [
+      "https://learn.microsoft.com/azure/virtual-network/network-security-groups-overview",
       "https://learn.microsoft.com/azure/load-balancer/load-balancer-custom-probe-overview"
-    ]
+    ],
+    "assumption": "正常性プローブも TCP 3389 を使い、接続失敗の原因は NSG によるプローブの拒否だけとします。",
+    "summary": "優先度200の拒否を削除すると、既定の許可規則で正常性プローブが通ります。",
+    "detail": "NSG は数値が小さい優先度から評価します。クライアントの通信は優先度100で許可されますが、Azure の正常性プローブは別の送信元なので、優先度200で拒否されます。この規則を削除すると、既定の AzureLoadBalancer の許可規則がプローブに適用されます。プローブがバックエンドを正常と判定すると、ロードバランサーは新規接続を転送できます。"
   },
   {
     "id": "q4-42",
@@ -7190,19 +7236,24 @@
     "id": "q4-43",
     "set": 4,
     "number": 43,
-    "prompt": "App-A は Azure Load Balancer の背後で実行されています。VM の NSG は優先度100で送信元 128.23.5.7 の TCP 3389 を許可し、優先度200では全送信元の同ポートを拒否します。128.23.5.7 からの接続が失敗しています。優先度150で AzureLoadBalancer を送信元とするすべての受信通信を許可すれば、接続できますか。",
+    "prompt": "App-A は Azure Load Balancer の背後で稼働しています。バックエンドの NSG は優先度100で送信元 128.23.5.7 からの TCP 3389 を許可し、優先度200で全送信元からの同ポートを拒否します。128.23.5.7 からの新規接続が失敗しています。AzureLoadBalancer を送信元とする受信通信を許可する規則を優先度150に追加すれば、接続できますか。",
     "choices": [
       "はい",
       "いいえ"
     ],
-    "answer": null,
+    "answer": [
+      0
+    ],
     "source": [
       "./question-images/q4-43-1480.webp"
     ],
-    "note": "ロードバランサーの正常性プローブのポートが画像にありません。プローブが TCP 3389 なら、優先度150で AzureLoadBalancer を許可することは、優先度200の拒否より先にプローブを通す対策になります。",
     "refs": [
+      "https://learn.microsoft.com/azure/virtual-network/service-tags-overview",
       "https://learn.microsoft.com/azure/load-balancer/load-balancer-custom-probe-overview"
-    ]
+    ],
+    "assumption": "正常性プローブも TCP 3389 を使い、接続失敗の原因は NSG によるプローブの拒否だけとします。",
+    "summary": "優先度150の許可は優先度200の拒否より先に評価され、正常性プローブが通ります。",
+    "detail": "AzureLoadBalancer サービスタグは正常性プローブの送信元を表します。この送信元が優先度150で許可されると、プローブは後続の拒否規則で遮断されません。クライアントの通信は引き続き優先度100で許可されます。プローブの正常性が回復すれば、新規接続をバックエンドに転送できます。"
   },
   {
     "id": "q4-44",
@@ -7298,19 +7349,27 @@
     "id": "q4-47",
     "set": 4,
     "number": 47,
-    "prompt": "Microsoft Entra テナント example.com に User-A（Group-A、ロールなし）、User-B（Group-B、ロールなし）、User-C（Group-C、Teams デバイス管理者）、User-D（Group-A と Group-B、ユーザー管理者）がいます。\n\nGroup-B でセルフサービス パスワード リセットを有効にします。リセットには2種類の認証方法が必要です。利用できる方法はメール、携帯電話、セキュリティの質問で、質問は登録時に5問、リセット時に3問必要です。\n\n図の設定に関するステートメントが正しければ「はい」、それ以外は「いいえ」を選ぶ形式です。",
+    "prompt": "Microsoft Entra で Group-B のセルフサービスパスワードリセット（SSPR）を有効にしました。一般ユーザー向けの設定では、メール、携帯電話、セキュリティの質問のうち2種類の認証が必要です。セキュリティの質問は登録時に5つ、リセット時に3つの回答を求めます。Group-B の User-D は、ユーザー管理者ロールに割り当てられています。User-D はメール認証とセキュリティの質問への回答で、自分のパスワードをリセットできますか。",
     "choices": [
       "はい",
       "いいえ"
     ],
-    "answer": null,
+    "answer": [
+      1
+    ],
     "source": [
       "./question-images/q4-47-1487.webp"
     ],
-    "note": "元のスクリーンショットには設問の主張と選択肢が写っていません。",
     "figures": [
       "./question-images/q4-47-1487-f1.webp",
       "./question-images/q4-47-1487-f2.webp"
+    ],
+    "assumption": "元画像には設問の文が写っていないため、画面にあるパスワード リセット設定とユーザーの役割から、関連する演習問題を補いました。",
+    "summary": "ユーザー管理者に適用されるパスワードリセットポリシーでは、セキュリティの質問を使えません。",
+    "detail": "Microsoft Entra は管理者ロールを持つユーザーに、一般ユーザー向け設定とは別の既定の二段階のパスワードリセットポリシーを適用します。ユーザー管理者は対象ロールで、このポリシーではセキュリティの質問を利用できません。Group-B に所属していても、メールと質問の組み合わせで管理者の本人確認を完了することはできません。",
+    "refs": [
+      "https://learn.microsoft.com/entra/identity/authentication/concept-sspr-policy#administrator-reset-policy-differences",
+      "https://learn.microsoft.com/entra/identity/authentication/concept-authentication-security-questions"
     ]
   },
   {
@@ -7475,23 +7534,28 @@
     "id": "q4-54",
     "set": 4,
     "number": 54,
-    "prompt": "doc/example2.doc を1月14日に保存しました。RULE-B は7日経過したスナップショットをアーカイブします。RULE-C の対象欄は「ベース BLOB」、処理欄には「スナップショットは即時にアーカイブ層に移動する」とあります。1月19日にスナップショットを取得した場合、そのスナップショットは読み取れますか。",
+    "prompt": "Azure Blob Storage に doc/example2.doc を1月14日に保存し、1月19日にスナップショットを作成しました。RULE-B は全スナップショットを作成後7日を超えた時点でアーカイブ対象にします。RULE-C は doc 配下のスナップショットを作成後0日を超えた時点で対象とし、次回の実行でアーカイブ層に移します。RULE-C による移動の完了後、リハイドレートせずにスナップショットを直接読み取れますか。",
     "choices": [
       "はい",
       "いいえ"
     ],
-    "answer": null,
+    "answer": [
+      1
+    ],
     "source": [
       "./question-images/q4-54-1496.webp",
       "./question-images/q4-54-1497.webp"
     ],
-    "note": "RULE-C の対象欄はベース BLOB のみですが、操作欄にはスナップショットを即時アーカイブするとあります。読み取りの判定時刻も記載されていないため、判定できません。",
     "refs": [
-      "https://learn.microsoft.com/azure/storage/blobs/lifecycle-management-policy-structure"
+      "https://learn.microsoft.com/azure/storage/blobs/lifecycle-management-policy-structure",
+      "https://learn.microsoft.com/azure/storage/blobs/access-tiers-overview"
     ],
     "figures": [
       "./question-images/q4-54-1496-f1.webp"
-    ]
+    ],
+    "assumption": "元画像の RULE-C は対象欄と処理欄が食い違うため、スナップショットも対象とします。判定はルール実行後です。",
+    "summary": "アーカイブ層に移動したスナップショットの内容は、そのまま読み取れません。",
+    "detail": "ライフサイクル管理はスナップショットの作成時刻を基に判定します。作成後0日を超えた条件は即時処理を意味せず、ポリシーの実行時に評価されます。この問題では RULE-C による移動が完了しています。アーカイブ層はオフラインなので、内容を読み取るにはオンライン層へリハイドレートする必要があります。"
   },
   {
     "id": "q4-55",
@@ -7858,26 +7922,31 @@
     "id": "q4-70",
     "set": 4,
     "number": 70,
-    "prompt": "シンガポールの Recovery Services コンテナー Vault-A の Azure Backup レポートを設定します。Log-A は西日本、Log-B は東日本、Log-C はシンガポールにあります。どの Log Analytics ワークスペースを利用できますか。",
+    "prompt": "シンガポールの Recovery Services コンテナー Vault-A に Azure Backup レポートの診断設定を作成します。Log-A は西日本、Log-B は東日本、Log-C はシンガポールの Log Analytics ワークスペースです。このうち、Vault-A の診断ログの宛先に選べるワークスペースの組み合わせはどれですか。",
     "choices": [
       "Log-A のみ",
       "Log-B のみ",
       "Log-C のみ",
       "Log-A と Log-B のみ",
-      "Log-B と Log-C のみ"
+      "Log-B と Log-C のみ",
+      "Log-A、Log-B、Log-C のすべて"
     ],
-    "answer": null,
+    "answer": [
+      5
+    ],
     "source": [
       "./question-images/q4-70-1520.webp"
     ],
-    "note": "バックアップレポートの送信先 Log Analytics ワークスペースは別リージョンでも利用できるため、条件上は Log-A・Log-B・Log-C の三つすべてが候補です。画像内の選択肢にこの組み合わせがありません。",
     "refs": [
-      "https://learn.microsoft.com/azure/backup/configure-reports",
-      "https://learn.microsoft.com/azure/site-recovery/report-site-recovery"
+      "https://learn.microsoft.com/azure/azure-monitor/platform/diagnostic-settings#destinations",
+      "https://learn.microsoft.com/azure/backup/configure-reports"
     ],
     "figures": [
       "./question-images/q4-70-1520-f1.webp"
-    ]
+    ],
+    "assumption": "元の選択肢を補っています。3つのワークスペースは同じテナント内にあり、いずれにも診断設定を作成する権限があるものとします。",
+    "summary": "診断ログの宛先にする Log Analytics ワークスペースは、Vault-A と異なるリージョンでも構いません。",
+    "detail": "Azure Monitor の診断設定では、リージョン固有のリソースからストレージアカウントへ診断ログを送る場合と異なり、Log Analytics ワークスペースには同一リージョン要件がありません。必要な権限があれば、Vault-A の宛先として Log-A、Log-B、Log-C のいずれかを選べます。これは1つの診断設定で3つのワークスペースに同時に送れるという意味ではありません。"
   },
   {
     "id": "q4-71",
@@ -8044,21 +8113,26 @@
     "id": "q4-78",
     "set": 4,
     "number": 78,
-    "prompt": "ARM テンプレートで定義した StorageV2 アカウント mystorageaccount があります。種類は Standard_LRS で、Microsoft 管理キーによる暗号化が設定されています。パブリック IP アドレス 131.107.103.10 のサーバーからこのストレージアカウントにアクセスできますか。",
+    "prompt": "Azure Storage アカウント mystorageaccount は、暗号化に Microsoft 管理キーを使用し、セキュリティで保護された転送を必須としています。パブリック IP アドレス 131.107.103.10 のサーバーが、読み取り権限を持つ Microsoft Entra ID で認証し、HTTPS のパブリック Blob エンドポイントを使用します。このサーバーは対象 Blob を読み取れますか。",
     "choices": [
       "はい",
       "いいえ"
     ],
-    "answer": null,
+    "answer": [
+      0
+    ],
     "source": [
       "./question-images/q4-78-1533.webp",
       "./question-images/q4-78-1534.webp",
       "./question-images/q4-78-1535.webp"
     ],
-    "note": "提示されたテンプレートでは、131.107.103.10 からの到達可否を確定できません。Azure Storage の HTTPS 要求、ネットワークのアクセス規則、対象データへの認証と権限を別々に確認する必要があります。",
     "refs": [
-      "https://learn.microsoft.com/azure/storage/common/storage-network-security"
-    ]
+      "https://learn.microsoft.com/azure/storage/common/storage-network-security",
+      "https://learn.microsoft.com/azure/storage/blobs/authorize-access-azure-active-directory"
+    ],
+    "assumption": "元画像に記載のない公開ネットワークと認証の条件を補いました。パブリックアクセスはすべてのネットワークから許可され、対象 Blob の読み取り権限は割り当て済みです。",
+    "summary": "パブリックエンドポイントに到達でき、HTTPS と Blob の読み取り権限の条件も満たします。",
+    "detail": "Azure Storage はネットワークから接続できることと、要求したデータ操作が認可されることを別々に評価します。ここではネットワーク規則がサーバーのアクセスを許可し、通信は HTTPS で、Microsoft Entra ID に読み取り権限があります。Microsoft 管理キーによる保存時の暗号化はストレージサービス側で処理されます。"
   },
   {
     "id": "q4-79",
@@ -8381,19 +8455,20 @@
     "id": "q5-08",
     "set": 5,
     "number": 8,
-    "prompt": "Azureサブスクリプションの複数VMに、図の自動スケーリングが構成されています。スケーリングが実行されて最初のインスタンスが作成されてから、次のインスタンスが作成されるまでの最短時間はどれですか。",
+    "prompt": "Azure Monitor の自動スケールで、12時07分に CPU 使用率のしきい値を超え、インスタンスを1つ追加しました。その後も CPU 使用率はしきい値を上回り、インスタンス数は上限に達していません。同じスケールアウト規則で、次の追加が可能になる最も早い時刻はいつですか。",
     "choices": [
-      "1分",
-      "10分",
-      "15分",
-      "20分"
+      "12時08分",
+      "12時17分",
+      "12時22分",
+      "12時27分"
     ],
-    "answer": null,
+    "answer": [
+      1
+    ],
     "source": [
       "./question-images/q5-08-1569.webp",
       "./question-images/q5-08-1570.webp"
     ],
-    "note": "図中で10分と確認できるのは、Decrease count by（スケールイン）規則のクールダウンです。設問のインスタンス追加にはスケールアウト規則のクールダウンが適用されます。その値が画面にないため、最短時間を確定できません。",
     "refs": [
       "https://learn.microsoft.com/azure/azure-monitor/autoscale/autoscale-understanding-settings"
     ],
@@ -8403,27 +8478,36 @@
       "./question-images/q5-08-1569-f3.webp",
       "./question-images/q5-08-1569-f4.webp",
       "./question-images/q5-08-1569-f5.webp"
-    ]
+    ],
+    "assumption": "元画像の10分はスケールイン規則の値です。この演習では、図にないスケールアウト規則のクールダウンも10分とし、実際の作成完了時刻ではなく次のスケールアウトが可能になる時刻を問います。",
+    "summary": "クールダウンの10分が経過する12時17分です。",
+    "detail": "クールダウンは、直近のスケール操作から次のスケール操作までの待機時間です。今回の規則では12時07分から10分後の12時17分が最も早い時刻です。メトリックの評価間隔や、インスタンスの作成にかかる時間は別です。次のインスタンスが実際に利用可能になる時刻は、これより後になることがあります。"
   },
   {
     "id": "q5-09",
     "set": 5,
     "number": 9,
-    "prompt": "Storage1のcontainer1にあるapplicationという名前のBlobのデータだけを、CSVファイルとして毎日出力します。Azure Resource ManagerテンプレートのBlobインベントリ規則rule1を完成させるには、filters.blobTypesの選択肢①に何を指定しますか。",
+    "prompt": "Azure Storageのcontainer1にある、名前がapplicationで始まるBlobのインベントリを毎日CSVで出力します。対象のファイルはPut Blockで複数のデータ片をアップロードし、Put Block Listでまとめて作成しました。ARMのBlobインベントリ規則では、filters.prefixMatchにcontainer1/applicationを指定します。filters.blobTypesに設定する値はどれですか。",
     "choices": [
       "pageBlob",
       "blockBlob",
       "appendBlob"
     ],
-    "answer": null,
+    "answer": [
+      1
+    ],
     "source": [
       "./question-images/q5-09-1571.webp",
       "./question-images/q5-09-1572.webp"
     ],
-    "note": "インベントリのblobTypesにはblockBlob、appendBlob、pageBlobが指定可能です。対象のapplicationの種類が示されていないため、一意に決まりません。また原文ではformat、destinationなどの値が実際のインベントリ規則と一致しません。",
     "refs": [
-      "https://learn.microsoft.com/azure/storage/blobs/blob-inventory"
-    ]
+      "https://learn.microsoft.com/azure/storage/blobs/blob-inventory",
+      "https://learn.microsoft.com/azure/templates/microsoft.storage/2024-01-01/storageaccounts/inventorypolicies",
+      "https://learn.microsoft.com/rest/api/storageservices/put-block-list"
+    ],
+    "assumption": "元の問題は対象のBlobの種類が未指定です。この演習ではアップロード方式を補い、図のインベントリ設定を実際のプロパティ構成に読み替えます。",
+    "summary": "ブロックBlobを対象とするには、blobTypesにblockBlobを指定します。",
+    "detail": "Put Blockでデータのブロックをアップロードし、Put Block Listでブロックの一覧をコミットすると、ブロックBlobになります。blobTypesはBlobの種類を、prefixMatchはコンテナー名を含むパスの先頭一致を指定します。CSVはdefinition.formatのCsv、日次はdefinition.scheduleのDailyです。規則のdestinationにはメタデータのレポートを保存するコンテナー名を指定します。"
   },
   {
     "id": "q5-10",
@@ -8623,7 +8707,7 @@
     "id": "q5-18",
     "set": 5,
     "number": 18,
-    "prompt": "既存のリソースグループは、西日本のRG-C（削除ロックあり）とシンガポールのRG-D（ロックなし）です。図のARMテンプレートでリソースをデプロイします。テンプレートの実行結果について正しい記述をすべて選択してください。",
+    "prompt": "既存のリソースグループは、西日本のRG-C（削除ロックあり）とシンガポールのRG-D（ロックなし）です。サブスクリプションスコープのARMテンプレートには、次の定義が含まれます。実行結果として正しい記述をすべて選んでください。\n\nMicrosoft.Resources/resourceGroups：name = RG-A、location = japanwest\nMicrosoft.Resources/resourceGroups：name = RG-E、location = japaneast\nMicrosoft.Resources/deployments：name = DEP-A、resourceGroup = RG-A、dependsOn = RG-A\nDEP-Aのテンプレート内のresources：Microsoft.Storage/storageAccounts（name = storagea104、kind = StorageV2、location = japanwest）",
     "choices": [
       "西日本にRG-Aを作成する。",
       "東日本にRG-Aを作成する。",
@@ -8632,20 +8716,26 @@
       "西日本にRG-Eを作成する。",
       "ストレージアカウントを2つ作成する。"
     ],
-    "answer": null,
+    "answer": [
+      0,
+      2,
+      3
+    ],
     "source": [
       "./question-images/q5-18-1583.webp",
       "./question-images/q5-18-1584.webp",
       "./question-images/q5-18-1585.webp"
     ],
-    "note": "原文のコードはリソースとJSONの閉じ方、サブスクリプションのデプロイ用スキーマ、ストレージアカウント名などに修正が必要です。宣言の意図は西日本のRG-A、東日本のRG-Eと、RG-A配下の1つのストレージアカウントですが、そのまま実行された結果としては採点できません。",
     "refs": [
       "https://learn.microsoft.com/azure/azure-resource-manager/templates/deploy-to-subscription",
-      "https://learn.microsoft.com/azure/azure-resource-manager/management/resource-name-rules"
+      "https://learn.microsoft.com/azure/azure-resource-manager/troubleshooting/error-storage-account-name"
     ],
     "figures": [
       "./question-images/q5-18-1583-f1.webp"
-    ]
+    ],
+    "assumption": "元のJSONの構文とデプロイスコープを修正し、ストレージアカウント名にはAzureで使用できる英小文字と数字の名前を指定します。RG-AとRG-Eは未作成で、名前や権限、ポリシーに関するエラーはないものとします。",
+    "summary": "西日本にRG-A、東日本にRG-Eを作り、RG-Aにストレージアカウントを1つ作成します。",
+    "detail": "Microsoft.Resources/resourceGroupsに指定したlocationが、それぞれのリソースグループのメタデータを保存するリージョンです。Microsoft.Resources/deploymentsのresourceGroupにRG-Aを指定し、dependsOnでRG-Aの作成後にネストされたテンプレートを実行します。ストレージアカウントを定義する場所はDEP-Aのみです。RG-Cの削除ロックはこのデプロイの対象外です。"
   },
   {
     "id": "q5-19",
@@ -8751,25 +8841,31 @@
     "id": "q5-23",
     "set": 5,
     "number": 23,
-    "prompt": "図のARMテンプレートを使ってAzure Container Instancesをデプロイします。コンテナーのスケーリングと接続について正しい記述をすべて選んでください。",
+    "prompt": "Azure Container Instancesで動かしていたWebアプリを、外部からアクセスできるAzure Container Apps環境に移します。アプリはTCP 80でHTTPを受け付けます。新しいアプリの外部HTTPイングレスのターゲットポートを80に設定し、同時リクエスト数50のHTTPスケール規則と、最小1、最大5レプリカを設定しました。正しい記述をすべて選んでください。",
     "choices": [
-      "スケーリングが実行されると最大で5つのレプリカが起動する。",
-      "スケーリングが実行されると最大で1つのレプリカが起動する。",
-      "ユーザーはHTTPでコンテナーに接続できる。",
-      "ユーザーは任意のデバイスからコンテナーに接続できる。"
+      "負荷が増えると、アプリのリビジョンは最大5レプリカまでスケールアウトできる。",
+      "同じレプリカ設定をACIのcontainerGroupsに追加すれば、ACIでも同じHTTP自動スケーリングが有効になる。",
+      "クライアントは、Container Appsの外部HTTPイングレスに公開FQDNを使ってHTTPSで接続できる。",
+      "外部イングレスの設定により、ネットワークやアクセス制御に関係なく任意の端末から必ず接続できる。"
     ],
-    "answer": null,
+    "answer": [
+      0,
+      2
+    ],
     "source": [
       "./question-images/q5-23-1590.webp",
       "./question-images/q5-23-1591.webp",
       "./question-images/q5-23-1592.webp",
       "./question-images/q5-23-1593.webp"
     ],
-    "note": "原文はAzure Container InstancesのcontainerGroupsに、Azure Container Apps式のscaleとレプリカ設定を組み合わせています。ACIのコンテナーグループはこの形のスケーリングをサポートせず、ポートの公開だけで実行中のアプリのHTTP応答までは保証できません。",
     "refs": [
-      "https://learn.microsoft.com/azure/container-instances/container-instances-faq",
-      "https://learn.microsoft.com/azure/container-apps/scale-app"
-    ]
+      "https://learn.microsoft.com/azure/container-apps/scale-app",
+      "https://learn.microsoft.com/azure/container-apps/ingress-overview",
+      "https://learn.microsoft.com/azure/container-instances/container-instances-faq"
+    ],
+    "assumption": "元のARM画像はAzure Container Instancesのコンテナーグループに、Azure Container Appsのレプリカ設定を混ぜています。この演習では、Container Appsに移行してスケーリングとイングレスを構成します。",
+    "summary": "Container AppsはHTTP負荷で最大5レプリカまで増え、公開FQDNのHTTPSリクエストをコンテナーに転送できます。",
+    "detail": "HTTP規則の同時リクエスト数をもとにスケーリングし、リビジョンのレプリカ数はmaxReplicasの5を上限とします。外部HTTPイングレスはクライアントのHTTPSを受け付け、ターゲットポート80のアプリへ転送します。接続できるクライアントはネットワークやアクセス制御などの条件に依存します。ACIのコンテナーグループは、このContainer Appsのscale設定によるHTTP自動スケーリングをサポートしていません。"
   },
   {
     "id": "q5-24",
@@ -9061,7 +9157,7 @@
     "id": "q5-35",
     "set": 5,
     "number": 35,
-    "prompt": "サブスクリプションには次のストレージアカウントがあります。段階的な変更を含め、ゾーン冗長ストレージ（ZRS）に変換できるものをすべて選んでください。\n\n名前／種類／パフォーマンス／レプリケーション／アクセス層\nStorage-A：汎用v1／Premium／LRS／該当なし\nStorage-B：汎用v2／Standard／LRS／クール\nStorage-C：BlobStorage／Standard／LRS／ホット\nStorage-D：FileStorage／Standard／LRS／ホット\nStorage-E：汎用v2／Standard／RA-GRS／ホット",
+    "prompt": "次の既存Azure Storageアカウントのうち、新しいストレージアカウントへのデータコピーをせず、段階的な変更を含めてZRSに切り替えられるものをすべて選んでください。各アカウントはZRS対応リージョンにあり、変換を妨げる設定はありません。\n\nStorage-A：PremiumページBlob、LRS\nStorage-B：標準汎用v2、LRS、クール\nStorage-C：従来の標準BlobStorage、LRS、ホット\nStorage-D：FileStorage、StandardV2_LRS、HDDプロビジョニング済みv2のSMB共有\nStorage-E：標準汎用v2、RA-GRS、ホット",
     "choices": [
       "Storage-A",
       "Storage-B",
@@ -9069,18 +9165,26 @@
       "Storage-D",
       "Storage-E"
     ],
-    "answer": null,
+    "answer": [
+      1,
+      2,
+      3,
+      4
+    ],
     "source": [
       "./question-images/q5-35-1606.webp"
     ],
-    "note": "標準GPv2（Storage-B）はLRSからZRSへ変換でき、Storage-EはRA-GRSからLRSを経由できます。標準BlobStorage（Storage-C）はGPv2へのアップグレードを検討できます。ただしStorage-Dの表にはFileStorageの具体的な標準SKUがなく、対応する変換経路を原文から特定できないため、全選択の問題としては採点を見送ります。",
     "refs": [
       "https://learn.microsoft.com/azure/storage/common/redundancy-migration",
-      "https://learn.microsoft.com/azure/storage/files/understanding-billing"
+      "https://learn.microsoft.com/azure/storage/common/storage-account-upgrade",
+      "https://learn.microsoft.com/azure/storage/files/files-change-redundancy-configuration"
     ],
     "figures": [
       "./question-images/q5-35-1606-f1.webp"
-    ]
+    ],
+    "assumption": "元表のPremium汎用v1は現在のPremiumページBlob、Storage-DのStandard FileStorageはHDDプロビジョニング済みv2のSMBファイル共有として扱います。既存アカウントを段階的に変換するケースです。",
+    "summary": "ZRSに変更できるのはStorage-B、Storage-C、Storage-D、Storage-Eです。",
+    "detail": "標準汎用v2のStorage-BはLRSからZRSに変換できます。Storage-Cは従来のBlobStorageを汎用v2にアップグレードしてからZRSへ変換します。Storage-DのHDDプロビジョニング済みv2のSMB共有はStandardV2_LRSからStandardV2_ZRSへ変換できます。Storage-EはRA-GRSからLRSに切り替えてからZRSへ変換します。Storage-AのPremiumページBlobはZRSをサポートしていません。"
   },
   {
     "id": "q5-36",
@@ -9300,20 +9404,23 @@
     "id": "q5-44",
     "set": 5,
     "number": 44,
-    "prompt": "East US 2にVNET1（10.10.0.0/16）があります。図のARMテンプレートでVM1とVM2をデプロイします。VNETの接続と障害時の可用性について正しい記述をすべて選んでください。",
+    "prompt": "East US 2に仮想ネットワークVNET1（10.10.0.0/16）があります。ARMテンプレートから、同じリージョンの可用性ゾーン1にVM1（zonesは[\"1\"]）、可用性ゾーン2にVM2（zonesは[\"2\"]）をデプロイします。VMのサイズは各ゾーンでサポートされ、両VMのNICは同じVNET1に接続します。正しい記述をすべて選んでください。",
     "choices": [
-      "VM1とVM2はVNET1に接続できる。",
-      "Azureデータセンターが利用できなくなった場合、VM1またはVM2が利用できる。",
-      "East US 2リージョンが利用できなくなった場合、VM1またはVM2が利用できる。"
+      "VM1とVM2は同じVNET1に接続できる。",
+      "片方の可用性ゾーンだけが停止した場合、別ゾーンのVMは稼働を続けられる。",
+      "East US 2リージョン全体が停止しても、VM1またはVM2は稼働を続けられる。"
     ],
-    "answer": null,
+    "answer": [
+      0,
+      1
+    ],
     "source": [
       "./question-images/q5-44-1616.webp",
       "./question-images/q5-44-1617.webp"
     ],
-    "note": "図ではVM1を可用性ゾーン1、VM2を可用性ゾーン2に分ける意図が読み取れます。ただし原文のzonesは配列ではなく文字列で、NICのVNETへの接続もコードに示されません。「テンプレートを実行した」結果として採点できる状態ではありません。ゾーンを分けても、同じEast US 2内の構成なのでリージョン全体の障害対策にはなりません。",
     "refs": [
       "https://learn.microsoft.com/azure/reliability/availability-zones-overview",
+      "https://learn.microsoft.com/azure/reliability/reliability-virtual-network",
       "https://learn.microsoft.com/azure/templates/microsoft.compute/virtualmachines"
     ],
     "figures": [
@@ -9324,30 +9431,38 @@
       "./question-images/q5-44-1616-f5.webp",
       "./question-images/q5-44-1617-f1.webp",
       "./question-images/q5-44-1617-f3.webp"
-    ]
+    ],
+    "assumption": "元のARMテンプレートではzonesの型とNICの接続先が不明確です。zonesは配列とし、各NICはVNET1のサブネットに接続済みとします。",
+    "summary": "両VMは同じVNETに接続でき、片方のゾーンの障害は別ゾーンへ分離できます。",
+    "detail": "仮想ネットワークはリージョン内の複数の可用性ゾーンで共有できます。ゾーン1とゾーン2を指定してVMを分けると、片方のゾーンに障害が限定された場合は他方のVMが稼働を続けられます。両方のVMがEast US 2にあるため、リージョン全体が使えなくなる障害への対策には別リージョンの構成が必要です。"
   },
   {
     "id": "q5-45",
     "set": 5,
     "number": 45,
-    "prompt": "VM-A（10.0.0.5）とVM-B（10.0.0.6）はどちらも西日本のWindows Server 2022仮想マシンで、既定のDNSサーバーを使います。VM-Bから10.0.0.5を逆引きすると、どのFQDNが返されますか。",
+    "prompt": "Windows Server 2022のVM-A（ホスト名vm-a、プライベートIP 10.0.0.5）とVM-B（10.0.0.6）が西日本の同じAzure仮想ネットワークにあります。両方ともAzure提供のDNSを使用しており、独自の逆引きゾーンはありません。VM-Bから10.0.0.5を逆引きすると、どのFQDNが返されますか。",
     "choices": [
       "vm-a.internal.cloudapp.net",
       "vm-a.core.windows.net",
       "vm-a.azure.com",
       "vm-a.westeurope.cloudapp.azure.com"
     ],
-    "answer": null,
+    "answer": [
+      0
+    ],
     "source": [
       "./question-images/q5-45-1618.webp"
     ],
-    "note": "同じ仮想ネットワーク内でAzure既定DNSを使用するなら、プライベートIPの逆引きはvm-a.internal.cloudapp.netになります。しかし原文には両VMが同じ仮想ネットワークにあるという条件がなく、IPとリージョンだけでは答えを確定できません。",
     "refs": [
-      "https://learn.microsoft.com/azure/virtual-network/virtual-networks-name-resolution-for-vms-and-role-instances"
+      "https://learn.microsoft.com/azure/virtual-network/virtual-networks-name-resolution-for-vms-and-role-instances",
+      "https://learn.microsoft.com/azure/dns/dns-reverse-dns-for-azure-services"
     ],
     "figures": [
       "./question-images/q5-45-1618-f1.webp"
-    ]
+    ],
+    "assumption": "元の表だけでは同じ仮想ネットワークにあるか分かりません。この演習では2台が同一VNETに接続され、Azure既定DNSの逆引きを上書きする構成がないものとします。",
+    "summary": "Azure既定DNSが返すのは、vm-a.internal.cloudapp.netです。",
+    "detail": "同じVNETでAzureの既定DNSを使用すると、VMのプライベートIPアドレスに対応するAzure管理のPTRレコードを問い合わせられます。AzureはVM起動時に、この逆引きレコードをホスト名.internal.cloudapp.netの形式で登録します。リージョン名を含むcloudapp.azure.comは、パブリックIPに設定するDNS名の例です。"
   },
   {
     "id": "q5-46",
@@ -10064,50 +10179,61 @@
     "id": "q5-72",
     "set": 5,
     "number": 72,
-    "prompt": "東日本のVM-AとVM-BにWebサーバーをセットアップし、図のロードバランサーLB-Aのバックエンドに追加します。図ではLB-AはWest EuropeのStandard SKUで、公開IPは122.10.4.192です。Rule-Aはフロントエンド・バックエンドともにTCP 80を使い、正常性プローブにはHTTP 80のProbe1.htmを使用します。正しい記述をすべて選んでください。",
+    "prompt": "東日本の仮想ネットワークVNET-B内にWebサーバーVM-AとVM-Bがあります。東日本のリージョン内Standard Public Load BalancerのLB-Aに、両VMを含むバックエンドプールBackend1を構成します。負荷分散規則Rule-Aは公開フロントエンドのTCP 80をBackend1のTCP 80に転送します。両VMはHTTP正常性プローブ /Probe1.htm に200を返し、必要なアクセスは許可済みです。正しい記述をすべて選んでください。",
     "choices": [
-      "VM-AとVM-Bは、1つの仮想ネットワーク内の仮想マシンまたは仮想マシンスケールセットに属する。",
-      "Probe1.htmが両VMに存在する場合、LB-Aは両VMの間でTCP 80の通信を負荷分散する。",
-      "Rule-Aを削除すると、LB-Aはすべてのポートの通信を負荷分散する。"
+      "VM-AとVM-Bは、同じ仮想ネットワーク内のバックエンドとして構成できる。",
+      "Rule-Aにより、公開フロントエンド宛てのTCP 80通信を正常なVM-AとVM-Bに分散できる。",
+      "Rule-Aを削除すると、LB-Aはすべてのポート宛ての通信を分散する。"
     ],
-    "answer": null,
+    "answer": [
+      0,
+      1
+    ],
     "source": [
       "./question-images/q5-72-1657.webp",
       "./question-images/q5-72-1658.webp"
     ],
-    "note": "表ではVMは東日本、ロードバランサーの図はWest Europeです。通常のリージョン内Standard Load Balancerでは、この2つのリージョンをまたいでVMを割り当てられません。さらに図はBackend1とBackend2を混在させているため、VMに対するルールの動作を確定できません。",
     "refs": [
-      "https://learn.microsoft.com/azure/load-balancer/load-balancer-overview",
-      "https://learn.microsoft.com/azure/load-balancer/backend-pool-management"
+      "https://learn.microsoft.com/azure/load-balancer/backend-pool-management",
+      "https://learn.microsoft.com/azure/load-balancer/manage",
+      "https://learn.microsoft.com/azure/load-balancer/load-balancer-custom-probe-overview"
     ],
     "figures": [
       "./question-images/q5-72-1657-f1.webp",
       "./question-images/q5-72-1657-f2.webp"
-    ]
+    ],
+    "assumption": "VMとロードバランサーのリージョンを東日本にそろえ、図で表記が分かれているバックエンドプール名をBackend1に統一します。",
+    "summary": "同じVNETの両VMをバックエンドとし、TCP 80の受信を正常なVMに振り分けられます。",
+    "detail": "リージョン内ロードバランサーは、ここではVNET-Bに属する2台を1つのバックエンドプールとして構成します。HTTP正常性プローブへの200応答を受けたインスタンスに、Rule-Aに一致する受信通信を転送します。負荷分散規則はフロントエンドとバックエンドのプロトコル・ポートを対応付けるため、Rule-Aを削除するとその転送は止まります。"
   },
   {
     "id": "q5-73",
     "set": 5,
     "number": 73,
-    "prompt": "図の可用性セットAS-Aはeastus2にあり、障害ドメイン数は2、更新ドメイン数は10です。この可用性セットに14台の仮想マシンを追加しました。Microsoftが東日本リージョンで計画メンテナンスを実行する場合、使用できない仮想マシンは最大で何台ですか。",
+    "prompt": "East US 2のAzure可用性セットAS-Aには、2個の障害ドメインと10個の更新ドメインが設定されています。AS-Aに14台のVMを追加し、Azureが各更新ドメインに順番に割り当てるものとします。この可用性セットで再起動を伴うAzureの計画メンテナンスを行うとき、同時に利用できなくなるVMは最大何台ですか。",
     "choices": [
       "2台",
       "7台",
       "10台",
       "14台"
     ],
-    "answer": null,
+    "answer": [
+      0
+    ],
     "source": [
       "./question-images/q5-73-1659.webp",
       "./question-images/q5-73-1660.webp"
     ],
-    "note": "図の可用性セットはEast US 2（eastus2）にありますが、設問は東日本での計画メンテナンスを尋ねています。図と同じリージョンで10個の更新ドメインに14台を配分する問題としては、一度に最大2台です。原文のリージョンではこの答えを採点に使用できません。",
     "refs": [
-      "https://learn.microsoft.com/azure/virtual-machines/availability-set-overview"
+      "https://learn.microsoft.com/azure/virtual-machines/availability-set-overview",
+      "https://learn.microsoft.com/azure/virtual-machines/maintenance-notifications"
     ],
     "figures": [
       "./question-images/q5-73-1659-f1.webp"
-    ]
+    ],
+    "assumption": "元の文章では東日本、画像ではeastus2となっています。計画メンテナンスが可用性セットと同じEast US 2で行われるようにそろえます。",
+    "summary": "1つの更新ドメインに載るのは最大2台です。",
+    "detail": "Azureは14台を10個の更新ドメインに割り当てるので、10個に1台ずつ割り当てたあとに残りの4台が配分されます。最も台数の多い更新ドメインは2台です。可用性セットの計画メンテナンスでは、1度に再起動されるのは1つの更新ドメインです。2個の障害ドメインは、共有電源やネットワーク機器などに関する物理障害を考えるときに使います。"
   },
   {
     "id": "q5-74",
@@ -10140,26 +10266,31 @@
     "id": "q5-75",
     "set": 5,
     "number": 75,
-    "prompt": "Microsoft Entraテナントで、User-AはGroup-Aのメンバー、User-CはGroup-Aのゲスト、User-DとUser-EはGroup-Bのメンバーです。User-BはグループメンバーではありませんがGroup-Aの所有者です。Group-AのアクセスレビューReview-Aを図のように構成したとき、User-Bがレビューできるユーザーはどれですか。",
+    "prompt": "Microsoft Entra IDで、User-AはGroup-Aのメンバー、User-CはGroup-AのB2Bゲストです。User-BはGroup-Aの所有者です。User-DとUser-EはGroup-Bのメンバーです。Review-AはGroup-Aを対象とし、範囲は「ゲストユーザーのみ」、レビュー担当者は「グループ所有者」です。User-BがReview-Aでレビューするのは誰ですか。",
     "choices": [
       "User-C",
       "User-D",
       "User-E"
     ],
-    "answer": null,
+    "answer": [
+      0
+    ],
     "source": [
       "./question-images/q5-75-1663.webp",
       "./question-images/q5-75-1664.webp"
     ],
-    "note": "原文の文章はGroup-Aのレビューとしていますが、図の選択グループはAll Memberです。またレビュー担当者の設定画面がなく、所有者のUser-Bが担当者に選ばれたかは確認できません。Group-Aを対象にしたゲストのみのレビューなら、表で対象になるのはUser-Cです。",
     "refs": [
-      "https://learn.microsoft.com/entra/id-governance/create-access-review"
+      "https://learn.microsoft.com/entra/id-governance/create-access-review",
+      "https://learn.microsoft.com/entra/identity/users/clean-up-stale-guest-accounts"
     ],
     "figures": [
       "./question-images/q5-75-1663-f1.webp",
       "./question-images/q5-75-1663-f2.webp",
       "./question-images/q5-75-1664-f1.webp"
-    ]
+    ],
+    "assumption": "図のグループ表示はAll Memberですが、ここでは本文のGroup-Aを使用します。図に写っていないレビュー担当者の設定は「グループ所有者」とします。",
+    "summary": "Group-Aに属するB2BゲストのUser-Cです。",
+    "detail": "アクセスレビューの対象は選択したGroup-Aのゲストユーザーに限定されます。User-AはGroup-Aに属しますがメンバーで、User-DとUser-EはGroup-Bに属するため対象外です。レビュー担当者としてグループ所有者を選んでいるため、Group-Aの所有者であるUser-BがUser-Cのアクセスをレビューします。"
   },
   {
     "id": "q5-76",
@@ -10195,19 +10326,20 @@
     "id": "q5-77",
     "set": 5,
     "number": 77,
-    "prompt": "VM-AはRG-Aにあり1日10ドル、VM-BはRG-Bにあり1日20ドルかかります。RG-Aをスコープとして月額1,000ドルの予算を設定し、50%でAG1（メール）、70%でAG2（SMS）、100%でAG3（Azureアプリ通知）を指定しました。予算の通知先メールアドレスはadmin@example.comです。AG1の唯一のメンバーも同じアドレスです。メール通知について正しい記述を選んでください。",
+    "prompt": "VM-AはRG-Aにあり1日10ドル、VM-BはRG-Bにあり1日20ドルです。RG-Aをスコープに、請求月ごとにリセットされる1,000ドルの予算を設定しました。実績コストの通知は50%でAG1（メール）、70%でAG2（SMS）、100%でAG3（Azureアプリ通知）です。予算のメール宛先はadmin@example.comです。RG-Aの費用はVM-Aだけで、31日間連続稼働した月に、予算のしきい値が原因でメールは何通送られますか。",
     "choices": [
-      "すべてのしきい値に達すると、毎月メールが1通送信される。",
-      "すべてのしきい値に達すると、毎月メールが2通送信される。",
-      "すべてのしきい値に達すると、毎月メールが3通送信される。",
-      "上限に達しても毎月のメールは送信されない。"
+      "1通",
+      "2通",
+      "3通",
+      "0通"
     ],
-    "answer": null,
+    "answer": [
+      3
+    ],
     "source": [
       "./question-images/q5-77-1667.webp",
       "./question-images/q5-77-1668.webp"
     ],
-    "note": "月次予算1000ドルに対し、スコープのRG-Aに含まれるVM-Aは1日10ドルなので、提示されたVMの料金だけでは月に最大310ドルで、最初の50%にも達しません。仮に各しきい値に到達するなら、予算に指定したメール宛先へのアラートに加え、50%ではメールを送るアクショングループもあります。設問の選択肢はこの両方をどう数えるか明確にしていないため、採点しません。",
     "refs": [
       "https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets",
       "https://learn.microsoft.com/azure/cost-management-billing/automate/automate-budget-creation"
@@ -10217,29 +10349,38 @@
       "./question-images/q5-77-1667-f2.webp",
       "./question-images/q5-77-1667-f3.webp",
       "./question-images/q5-77-1668-f1.webp"
-    ]
+    ],
+    "assumption": "元の選択肢には「すべてのしきい値に達した場合」という仮定が混じっています。この演習は、RG-Aの追加費用がない前提で、最大31日間の実績コストだけを判定します。",
+    "summary": "RG-Aの実績は310ドルで、最初のしきい値500ドルに届かないため0通です。",
+    "detail": "予算が評価するのは指定したRG-Aの費用です。1日10ドルを31日分計上すると310ドルになります。RG-BのVM-Bの620ドルは含まれません。50%の500ドルにも達しないため、予算のメール通知もAG1のメールも発動しません。仮に追加費用でしきい値に到達した場合は、予算のメール宛先としきい値に紐づくアクショングループがそれぞれの設定に従って動作します。この設問ではその場合の通数を問うていません。"
   },
   {
     "id": "q5-78",
     "set": 5,
     "number": 78,
-    "prompt": "2021年12月1日にAzure Bastionを使用する仮想ネットワークVNET-AをARMテンプレートからデプロイします。VNET-Aには10.10.10.0/24、LAN02には10.10.10.128/25を指定しています。Bastion用サブネットのnameに指定する値はどれですか。",
+    "prompt": "2021年12月1日に、ARMテンプレートを使ってAzure Bastionの専用サブネットをVNET-A（10.10.10.0/24）に作成します。別のサブネットLAN02は10.10.10.128/25です。専用サブネットのnameに指定する値はどれですか。",
     "choices": [
       "AzureFirewallSubnet",
       "LAN01",
-      "RemoteAccessSubnet"
+      "RemoteAccessSubnet",
+      "AzureBastionSubnet"
     ],
-    "answer": null,
+    "answer": [
+      3
+    ],
     "source": [
       "./question-images/q5-78-1669.webp"
     ],
-    "note": "Azure Bastionの専用サブネット名はAzureBastionSubnetです。スクリーンショットでは画面下端で選択肢が切れており、この正答が選択肢の何番目にあるか、または含まれているかを確認できません。",
     "refs": [
-      "https://learn.microsoft.com/azure/bastion/configuration-settings"
+      "https://learn.microsoft.com/azure/bastion/configuration-settings",
+      "https://learn.microsoft.com/azure/bastion/bastion-faq"
     ],
     "figures": [
       "./question-images/q5-78-1669-f1.webp"
-    ]
+    ],
+    "assumption": "元画像は画面下端で選択肢が途切れています。専用サブネットにBastionをデプロイする方式を前提とし、公式仕様に基づき選択肢を1つ補っています。",
+    "summary": "Azure Bastionの専用サブネット名はAzureBastionSubnetです。",
+    "detail": "専用サブネットにBastionホストを配置する方式では、サブネット名をAzureBastionSubnetにします。これは任意の名前ではなく、Azure Bastionで使用する予約名です。AzureFirewallSubnetはAzure Firewall用です。設問の日付は2021年11月2日以降なので、専用サブネットのサイズには/26以上が必要です。"
   },
   {
     "id": "q5-79",

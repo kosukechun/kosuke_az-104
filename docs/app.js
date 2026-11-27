@@ -59,7 +59,7 @@ function focusHeading() {
   app.querySelector('h1')?.focus({preventScroll: true});
 }
 
-function shuffled(items, length) {
+function shuffled(items, length = items.length) {
   const result = [...items];
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -72,7 +72,11 @@ function acceptedAnswers(q) {
   return [q.answer ?? [], ...(q.alternatives ?? [])];
 }
 
-function start(label, items) {
+function start(label, questions, length = questions.length) {
+  const items = shuffled(questions, length).map(question => ({
+    question,
+    choiceOrder: shuffled(question.choices.map((_, index) => index)),
+  }));
   session = {label, items, index: 0, results: new Map()};
   renderQuiz();
 }
@@ -96,7 +100,7 @@ function renderHome(focus = false) {
   for (const count of [40, 80, 120, 160]) {
     const available = ready.length >= count;
     const button = modeButton(count + ' 問', available ? '全セットから出題' : '採点可能な問題を確認中', () => {
-      start('ランダム ' + count + ' 問', shuffled(ready, count));
+      start('ランダム ' + count + ' 問', ready, count);
     });
     button.disabled = !available;
     get('[data-random]').append(button);
@@ -107,7 +111,7 @@ function renderHome(focus = false) {
     : '間違えた問題はこのブラウザに保存されます。';
   const review = get('[data-review]');
   review.disabled = missed.length === 0;
-  review.onclick = () => start('間違えた問題', shuffled(missed, missed.length));
+  review.onclick = () => start('間違えた問題', missed);
   if (focus) focusHeading();
 }
 
@@ -180,13 +184,14 @@ function setProgress(get) {
   progress.value = scored.length;
 }
 
-function paintOutcome(get, q, result) {
+function paintOutcome(get, q, choiceOrder, result) {
   const available = Boolean(q.answer?.length);
   const required = q.answer?.length ?? 0;
   const feedback = get('[data-feedback]');
   const explanation = get('[data-explanation]');
   const buttons = [...get('[data-choices]').children];
-  for (const [index, button] of buttons.entries()) {
+  for (const [position, button] of buttons.entries()) {
+    const index = choiceOrder[position];
     const picked = result.chosen.includes(index);
     const right = available && acceptedAnswers(q).some(answer => answer.includes(index));
     button.disabled = !available || (result.done && !picked);
@@ -210,7 +215,10 @@ function paintOutcome(get, q, result) {
     callout.textContent = (right ? '正しい選択です。' : '誤った選択です。') + ' あと ' + (required - result.chosen.length) + ' つ選んでください。';
   } else {
     callout.dataset.state = result.correct ? 'right' : 'wrong';
-    const letters = acceptedAnswers(q).map(answer => answer.map(index => String.fromCharCode(65 + index)).join('、')).join(' または ');
+    const letters = acceptedAnswers(q).map(answer =>
+      choiceOrder.flatMap((index, position) => answer.includes(index)
+        ? [String.fromCharCode(65 + position)] : []).join('、')
+    ).join(' または ');
     callout.textContent = (result.correct ? '正解' : '不正解') + ' · 正答 ' + letters;
     const summary = node('div', '', 'summary-text');
     summary.append(node('h3', '要点'));
@@ -223,18 +231,24 @@ function paintOutcome(get, q, result) {
 }
 
 function renderQuiz() {
-  const q = session.items[session.index];
+  const {question: q, choiceOrder} = session.items[session.index];
   const get = show('quiz-view');
   get('[data-mode]').textContent = session.label;
   get('[data-position]').textContent = (session.index + 1) + ' / ' + session.items.length + ' 問';
   get('[data-label]').textContent = 'Q' + q.set + ' · 問題 ' + q.number;
   setProgress(get);
   const body = get('[data-question]');
+  if (q.assumption) {
+    const context = node('aside', '', 'assumption');
+    context.setAttribute('aria-label', '補足した前提');
+    context.append(node('strong', '補足した前提'), node('div', q.assumption));
+    body.append(context);
+  }
   paragraphs(body, q.prompt);
   if (q.figures?.length) {
-    if (q.figureRequired) appendImages(body, q.figures, '問題の図表');
+    if (q.figureRequired && !q.assumption) appendImages(body, q.figures, '問題の図表');
     else {
-      const [details, content] = detailsBlock('図表を表示', 'source-content');
+      const [details, content] = detailsBlock(q.assumption ? '元の図表を表示' : '図表を表示', 'source-content');
       appendImages(content, q.figures, '問題の図表');
       body.append(details);
     }
@@ -246,11 +260,11 @@ function renderQuiz() {
   get('[data-instructions]').textContent = scored
     ? (q.answer.length > 1 ? q.answer.length + ' つ選んでください。' : '1 つ選んでください。')
     : '正答の確認が必要なため、この問題は閲覧のみです。';
-  for (const [index, choice] of q.choices.entries()) {
+  for (const [position, index] of choiceOrder.entries()) {
     const button = node('button', '', 'choice');
     button.type = 'button';
-    const letter = node('span', String.fromCharCode(65 + index), 'choice-label');
-    const label = node('span', choice);
+    const letter = node('span', String.fromCharCode(65 + position), 'choice-label');
+    const label = node('span', q.choices[index]);
     label.append(node('span', '', 'choice-state'));
     button.append(letter, label);
     button.onclick = () => {
@@ -265,11 +279,11 @@ function renderQuiz() {
       }
       saveSetting('wrong', [...wrong]);
       session.results.set(q.id, result);
-      paintOutcome(get, q, result);
+      paintOutcome(get, q, choiceOrder, result);
     };
     get('[data-choices]').append(button);
   }
-  paintOutcome(get, q, result);
+  paintOutcome(get, q, choiceOrder, result);
   if (!scored && q.note) {
     const note = node('p', q.note, 'feedback');
     get('[data-feedback]').replaceChildren(note);
