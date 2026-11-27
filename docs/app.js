@@ -72,6 +72,45 @@ function acceptedAnswers(q) {
   return [q.answer ?? [], ...(q.alternatives ?? [])];
 }
 
+function saveSession() {
+  saveSetting('session', {
+    label: session.label,
+    index: session.index,
+    items: session.items.map(({question, choiceOrder}) => ({
+      id: question.id,
+      choiceOrder,
+      chosen: session.results.get(question.id)?.chosen ?? [],
+    })),
+  });
+}
+
+function loadSession() {
+  const saved = readSetting('session', null);
+  if (!saved || typeof saved.label !== 'string' || !Array.isArray(saved.items)
+    || !Number.isInteger(saved.index) || saved.index < 0 || saved.index >= saved.items.length) return null;
+
+  const byId = new Map(questions.map(q => [q.id, q]));
+  const items = [];
+  const results = new Map();
+  for (const entry of saved.items) {
+    if (!entry) return null;
+    const {id, choiceOrder, chosen} = entry;
+    const question = byId.get(id);
+    if (!question || results.has(id) || !Array.isArray(choiceOrder) || !Array.isArray(chosen)) return null;
+    const validIndex = i => Number.isInteger(i) && i >= 0 && i < question.choices.length;
+    const required = question.answer?.length ?? 0;
+    if (choiceOrder.length !== question.choices.length || new Set(choiceOrder).size !== choiceOrder.length
+      || !choiceOrder.every(validIndex) || chosen.length > required
+      || new Set(chosen).size !== chosen.length || !chosen.every(validIndex)) return null;
+
+    const done = required > 0 && chosen.length === required;
+    const correct = done && acceptedAnswers(question).some(answer => chosen.every(i => answer.includes(i)));
+    items.push({question, choiceOrder});
+    results.set(id, {chosen, done, correct});
+  }
+  return {label: saved.label, index: saved.index, items, results};
+}
+
 function start(label, questions, length = questions.length) {
   const items = shuffled(questions, length).map(question => ({
     question,
@@ -88,6 +127,15 @@ function renderHome(focus = false) {
   }
   session = null;
   const get = show('home-view');
+  const saved = loadSession();
+  if (saved) {
+    get('[data-resume-panel]').hidden = false;
+    get('[data-resume-position]').textContent = saved.label + ' · ' + (saved.index + 1) + '/' + saved.items.length + '問';
+    get('[data-resume]').onclick = () => {
+      session = saved;
+      renderQuiz();
+    };
+  }
   const ready = questions.filter(q => q.answer?.length);
   for (let set = 1; set <= 5; set++) {
     const list = questions.filter(q => q.set === set);
@@ -233,6 +281,7 @@ function paintOutcome(get, q, choiceOrder, result) {
 }
 
 function renderQuiz() {
+  saveSession();
   const {question: q, choiceOrder} = session.items[session.index];
   const get = show('quiz-view');
   get('[data-mode]').textContent = session.label;
@@ -279,6 +328,7 @@ function renderQuiz() {
       }
       saveSetting('wrong', [...wrong]);
       session.results.set(q.id, result);
+      saveSession();
       paintOutcome(get, q, choiceOrder, result);
       if (result.done) {
         const summary = get('.summary-text');
@@ -307,6 +357,7 @@ function renderQuiz() {
 }
 
 function renderResults() {
+  saveSetting('session', null);
   const panel = node('section', '', 'panel status-panel');
   const heading = node('h1', '演習結果');
   heading.tabIndex = -1;
