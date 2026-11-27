@@ -40,8 +40,15 @@
   </template>
   <template id="quiz-view">
     <div class="quiz-head">
-      <div><p class="eyebrow" data-mode></p><h1 tabindex="-1" data-position></h1></div>
-      <span class="score" data-score></span>
+      <div class="quiz-meta">
+        <p class="eyebrow" data-mode></p>
+        <h1 tabindex="-1" data-position></h1>
+        <span class="score" data-score></span>
+      </div>
+      <nav class="quiz-nav" aria-label="問題の移動">
+        <button class="secondary" type="button" data-prev>前の問題</button>
+        <button class="primary" type="button" data-next>次の問題</button>
+      </nav>
     </div>
     <progress class="progress" data-progress aria-label="回答の進捗"></progress>
     <div class="quiz-grid">
@@ -55,10 +62,6 @@
         <div class="choices" data-choices></div>
         <div data-feedback role="status" aria-live="polite" aria-atomic="true"></div>
         <div data-explanation></div>
-        <nav class="quiz-nav" aria-label="問題の移動">
-          <button class="secondary" type="button" data-prev>前の問題</button>
-          <button class="primary" type="button" data-next>次の問題</button>
-        </nav>
       </section>
     </div>
   </template>

@@ -121,13 +121,6 @@ function paragraphs(target, text) {
   }
 }
 
-function detailsBlock(label, className) {
-  const details = node('details');
-  const content = node('div', '', className);
-  details.append(node('summary', label), content);
-  return [details, content];
-}
-
 function appendImages(container, images, prefix) {
   images.forEach((path, i) => {
     const figure = node('figure', '', 'figure');
@@ -143,22 +136,31 @@ function appendImages(container, images, prefix) {
 
 function appendSources(target, q) {
   if (q.caseContext) {
-    const [details, content] = detailsBlock('ケースの共通条件', 'detail-content');
-    paragraphs(content, q.caseContext);
-    appendImages(content, q.caseFigures ?? [], 'ケースの図表');
-    target.append(details);
+    const context = node('section', '', 'quiz-detail');
+    context.append(node('h3', 'ケースの共通条件'));
+    paragraphs(context, q.caseContext);
+    appendImages(context, q.caseFigures ?? [], 'ケースの図表');
+    target.append(context);
   }
   if (q.source?.length) {
-    const [details, content] = detailsBlock('元のスクリーンショット', 'source-content');
-    appendImages(content, q.source, '元の問題のキャプチャ');
-    target.append(details);
+    const sources = node('div', '', 'source-links');
+    for (const [index, path] of q.source.entries()) {
+      const label = q.source.length === 1 ? '元画像' : '元画像 ' + (index + 1);
+      const link = node('a', label);
+      link.href = path;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      sources.append(link);
+    }
+    target.append(sources);
   }
 }
 
 function appendExplanationDetails(target, q) {
   const detailsText = q.detail === q.note ? '' : q.detail;
   if (!detailsText && !q.refs?.length) return;
-  const [details, detail] = detailsBlock('詳しい解説', 'detail-content');
+  const detail = node('section', '', 'quiz-detail');
+  detail.append(node('h3', '詳しい解説'));
   paragraphs(detail, detailsText);
   for (const link of q.refs ?? []) {
     const url = new URL(link);
@@ -171,7 +173,7 @@ function appendExplanationDetails(target, q) {
     detail.append(node('p'));
     detail.lastChild.append(a);
   }
-  target.append(details);
+  target.append(detail);
 }
 
 function setProgress(get) {
@@ -234,7 +236,7 @@ function renderQuiz() {
   const {question: q, choiceOrder} = session.items[session.index];
   const get = show('quiz-view');
   get('[data-mode]').textContent = session.label;
-  get('[data-position]').textContent = (session.index + 1) + ' / ' + session.items.length + ' 問';
+  get('[data-position]').textContent = (session.index + 1) + '/' + session.items.length + '問';
   get('[data-label]').textContent = 'Q' + q.set + ' · 問題 ' + q.number;
   setProgress(get);
   const body = get('[data-question]');
@@ -246,12 +248,10 @@ function renderQuiz() {
   }
   paragraphs(body, q.prompt);
   if (q.figures?.length) {
-    if (q.figureRequired && !q.assumption) appendImages(body, q.figures, '問題の図表');
-    else {
-      const [details, content] = detailsBlock(q.assumption ? '元の図表を表示' : '図表を表示', 'source-content');
-      appendImages(content, q.figures, '問題の図表');
-      body.append(details);
-    }
+    const figures = node('section', '', 'quiz-detail');
+    figures.append(node('h3', q.assumption ? '元の図表' : '図表'));
+    appendImages(figures, q.figures, '問題の図表');
+    body.append(figures);
   }
   appendSources(body, q);
 
@@ -280,6 +280,10 @@ function renderQuiz() {
       saveSetting('wrong', [...wrong]);
       session.results.set(q.id, result);
       paintOutcome(get, q, choiceOrder, result);
+      if (result.done) {
+        const summary = get('.summary-text');
+        summary.scrollIntoView({block: 'nearest'});
+      }
     };
     get('[data-choices]').append(button);
   }
