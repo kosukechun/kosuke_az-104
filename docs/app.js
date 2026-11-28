@@ -11,8 +11,10 @@ function readSetting(key, fallback) {
 }
 
 function saveSetting(key, value) {
-  try { localStorage.setItem('az104.' + key, JSON.stringify(value)); }
-  catch {}
+  try {
+    localStorage.setItem('az104.' + key, JSON.stringify(value));
+    return true;
+  } catch { return false; }
 }
 
 const remembered = readSetting('wrong', []);
@@ -72,8 +74,21 @@ function acceptedAnswers(q) {
   return [q.answer ?? [], ...(q.alternatives ?? [])];
 }
 
+function sessionKey(label) {
+  return /^Q[1-5]$/.test(label) ? 'session.' + label : 'session';
+}
+
+function migrateChapterSession() {
+  const saved = readSetting('session', null);
+  if (typeof saved?.label !== 'string') return;
+  const key = sessionKey(saved.label);
+  if (key !== 'session' && (readSetting(key, null) || saveSetting(key, saved))) {
+    saveSetting('session', null);
+  }
+}
+
 function saveSession() {
-  saveSetting('session', {
+  saveSetting(sessionKey(session.label), {
     label: session.label,
     index: session.index,
     items: session.items.map(({question, choiceOrder}) => ({
@@ -84,8 +99,8 @@ function saveSession() {
   });
 }
 
-function loadSession() {
-  const saved = readSetting('session', null);
+function loadSession(key = 'session') {
+  const saved = readSetting(key, null);
   if (!saved || typeof saved.label !== 'string' || !Array.isArray(saved.items)
     || !Number.isInteger(saved.index) || saved.index < 0 || saved.index >= saved.items.length) return null;
 
@@ -138,12 +153,29 @@ function renderHome(focus = false) {
   }
   const ready = questions.filter(q => q.answer?.length);
   for (let set = 1; set <= 5; set++) {
+    const label = 'Q' + set;
     const list = questions.filter(q => q.set === set);
     const verified = list.filter(q => q.answer?.length).length;
     const caption = verified === list.length ? list.length + ' 問' : verified + ' / ' + list.length + ' 問を採点可';
-    const button = modeButton('Q' + set, caption, () => start('Q' + set, list));
+    const chapter = loadSession(sessionKey(label));
+    const startChapter = () => start(label, list);
+    const card = node('div', '', 'chapter');
+    const button = chapter
+      ? modeButton(label, '途中から再開 · ' + (chapter.index + 1) + '/' + chapter.items.length + '問', () => {
+        session = chapter;
+        renderQuiz();
+      })
+      : modeButton(label, caption, startChapter);
     button.disabled = list.length === 0;
-    get('[data-groups]').append(button);
+    card.append(button);
+    if (chapter) {
+      const restart = node('button', '最初から', 'secondary');
+      restart.type = 'button';
+      restart.setAttribute('aria-label', label + ' を最初から');
+      restart.onclick = startChapter;
+      card.append(restart);
+    }
+    get('[data-groups]').append(card);
   }
   for (const count of [40, 80, 120, 160]) {
     const available = ready.length >= count;
@@ -239,6 +271,7 @@ function paintOutcome(get, q, choiceOrder, result) {
   const required = q.answer?.length ?? 0;
   const feedback = get('[data-feedback]');
   const explanation = get('[data-explanation]');
+  get('[data-retry]').hidden = !result.chosen.length;
   const buttons = [...get('[data-choices]').children];
   for (const [position, button] of buttons.entries()) {
     const index = choiceOrder[position];
@@ -248,6 +281,8 @@ function paintOutcome(get, q, choiceOrder, result) {
     button.setAttribute('aria-disabled', String(result.done || picked || !available));
     button.setAttribute('aria-pressed', String(picked));
     const state = button.querySelector('.choice-state');
+    delete button.dataset.state;
+    state.textContent = '';
     if (picked) {
       button.dataset.state = right ? 'right' : 'wrong';
       state.textContent = right ? '正しい選択' : '誤った選択';
@@ -256,7 +291,12 @@ function paintOutcome(get, q, choiceOrder, result) {
       state.textContent = '正答';
     }
   }
-  if (!available || !result.chosen.length) return;
+  if (!available || !result.chosen.length) {
+    feedback.replaceChildren();
+    explanation.replaceChildren();
+    setProgress(get);
+    return;
+  }
   const callout = node('p', '', 'feedback');
   if (!result.done) {
     const latest = result.chosen.at(-1);
@@ -306,6 +346,17 @@ function renderQuiz() {
 
   const scored = Boolean(q.answer?.length);
   const result = session.results.get(q.id) ?? {chosen: [], done: false, correct: false};
+  get('[data-retry]').onclick = () => {
+    result.chosen = [];
+    result.done = false;
+    result.correct = false;
+    session.results.delete(q.id);
+    saveSession();
+    paintOutcome(get, q, choiceOrder, result);
+    const firstChoice = get('.choice');
+    firstChoice.focus({preventScroll: true});
+    firstChoice.scrollIntoView({block: 'nearest'});
+  };
   get('[data-instructions]').textContent = scored
     ? (q.answer.length > 1 ? q.answer.length + ' つ選んでください。' : '1 つ選んでください。')
     : '正答の確認が必要なため、この問題は閲覧のみです。';
@@ -357,7 +408,7 @@ function renderQuiz() {
 }
 
 function renderResults() {
-  saveSetting('session', null);
+  saveSetting(sessionKey(session.label), null);
   const panel = node('section', '', 'panel status-panel');
   const heading = node('h1', '演習結果');
   heading.tabIndex = -1;
@@ -384,6 +435,7 @@ fetch('./questions.json')
   .then(data => {
     if (!Array.isArray(data) || !data.length) throw Error('Question file empty');
     questions = data;
+    migrateChapterSession();
     app.setAttribute('aria-busy', 'false');
     renderHome();
   })
