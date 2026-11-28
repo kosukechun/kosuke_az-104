@@ -214,26 +214,13 @@ function appendImages(container, images, prefix) {
   });
 }
 
-function appendSources(target, q) {
-  if (q.caseContext) {
-    const context = node('section', '', 'quiz-detail');
-    context.append(node('h3', 'ケースの共通条件'));
-    paragraphs(context, q.caseContext);
-    appendImages(context, q.caseFigures ?? [], 'ケースの図表');
-    target.append(context);
-  }
-  if (q.source?.length) {
-    const sources = node('div', '', 'source-links');
-    for (const [index, path] of q.source.entries()) {
-      const label = q.source.length === 1 ? '元画像' : '元画像 ' + (index + 1);
-      const link = node('a', label);
-      link.href = path;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      sources.append(link);
-    }
-    target.append(sources);
-  }
+function appendCaseContext(target, q) {
+  if (!q.caseContext) return;
+  const context = node('section', '', 'quiz-detail');
+  context.append(node('h3', 'ケースの共通条件'));
+  paragraphs(context, q.caseContext);
+  appendImages(context, q.caseFigures ?? [], 'ケースの図表');
+  target.append(context);
 }
 
 function appendExplanationDetails(target, q) {
@@ -244,7 +231,7 @@ function appendExplanationDetails(target, q) {
   paragraphs(detail, detailsText);
   for (const link of q.refs ?? []) {
     const url = new URL(link);
-    const publisher = url.hostname === 'learn.microsoft.com' ? 'Microsoft Learn' : 'Microsoft';
+    const publisher = url.hostname === 'learn.microsoft.com' ? 'Microsoft Learn' : url.hostname;
     const article = url.pathname.split('/').filter(Boolean).at(-1) ?? url.hostname;
     const a = node('a', publisher + ' · ' + decodeURI(article));
     a.href = link;
@@ -329,20 +316,14 @@ function renderQuiz() {
   get('[data-label]').textContent = 'Q' + q.set + ' · 問題 ' + q.number;
   setProgress(get);
   const body = get('[data-question]');
-  if (q.assumption) {
-    const context = node('aside', '', 'assumption');
-    context.setAttribute('aria-label', '補足した前提');
-    context.append(node('strong', '補足した前提'), node('div', q.assumption));
-    body.append(context);
-  }
   paragraphs(body, q.prompt);
   if (q.figures?.length) {
     const figures = node('section', '', 'quiz-detail');
-    figures.append(node('h3', q.assumption ? '元の図表' : '図表'));
+    figures.append(node('h3', '図表'));
     appendImages(figures, q.figures, '問題の図表');
     body.append(figures);
   }
-  appendSources(body, q);
+  appendCaseContext(body, q);
 
   const scored = Boolean(q.answer?.length);
   const result = session.results.get(q.id) ?? {chosen: [], done: false, correct: false};

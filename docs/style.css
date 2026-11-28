@@ -92,15 +92,6 @@ h3 { font-size: 1rem; }
 .question-content p:last-child, .quiz-detail p:last-child { margin-bottom: 0; }
 .quiz-detail { border-top: 1px solid var(--border); margin-top: .65rem; padding-top: .55rem; }
 .quiz-detail h3 { margin-bottom: .25rem; }
-.assumption {
-  margin-bottom: .8rem;
-  padding: .55rem .7rem;
-  border: 1px solid var(--border);
-  border-inline-start: .23rem solid var(--accent);
-  border-radius: 7px;
-  background: var(--surface-2);
-}
-.assumption strong { color: var(--accent); }
 .instructions { font-size: .9rem; margin-bottom: .45rem; }
 .choices { display: grid; gap: .4rem; }
 .choice {
@@ -118,7 +109,6 @@ h3 { font-size: 1rem; }
 .summary-text { margin-top: .72rem; }
 .quiz-nav { display: flex; flex: none; gap: .4rem; }
 .quiz-nav button { min-height: 44px; }
-.source-links { display: flex; flex-wrap: wrap; gap: .35rem .85rem; margin-top: .6rem; font-size: .875rem; }
 .figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
 .figure { margin: .55rem 0; }
 .stats { margin: 1rem 0; }
@@ -129,7 +119,7 @@ h3 { font-size: 1rem; }
   .quiz-grid { font-size: clamp(1.125rem, .8rem + .52vw, 1.5rem); line-height: 1.58; }
   .quiz-grid .panel h2 { font-size: 1.12em; }
   .quiz-grid h3, .quiz-grid .instructions { font-size: .95em; }
-  .quiz-grid .choice-label, .quiz-grid .choice-state, .quiz-grid .source-links { font-size: .875em; }
+  .quiz-grid .choice-label, .quiz-grid .choice-state { font-size: .875em; }
   .quiz-head h1 { font-size: 1.25rem; }
   .quiz-nav button, .quiz-meta .score { font-size: 1rem; }
 }
