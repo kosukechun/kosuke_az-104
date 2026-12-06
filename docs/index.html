@@ -35,7 +35,15 @@
         <div><h2>前回の演習</h2><p data-resume-position></p></div>
         <button type="button" class="primary" data-resume>途中から再開</button>
       </section>
-      <section class="panel set-panel"><h2>問題セット</h2><div class="mode-grid" data-groups></div></section>
+      <section class="panel set-panel">
+        <h2>問題セット</h2>
+        <fieldset class="chapter-order">
+          <legend>章内の出題順</legend>
+          <label><input type="radio" name="chapter-order" value="random"> ランダム</label>
+          <label><input type="radio" name="chapter-order" value="sequence"> 順番どおり</label>
+        </fieldset>
+        <div class="mode-grid" data-groups></div>
+      </section>
       <section class="panel"><h2>ランダム出題</h2><div class="mode-grid random-grid" data-random></div></section>
       <section class="panel review-panel">
         <div><h2>間違えた問題</h2><p data-review-count></p></div><button type="button" class="primary" data-review>復習を始める</button>

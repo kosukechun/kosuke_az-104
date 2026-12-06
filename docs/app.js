@@ -75,7 +75,9 @@ function acceptedAnswers(q) {
 }
 
 function sessionKey(label) {
-  return /^Q[1-5]$/.test(label) ? 'session.' + label : 'session';
+  const chapter = /^(Q[1-5])( 順番どおり)?$/.exec(label);
+  if (!chapter) return 'session';
+  return 'session.' + chapter[1] + (chapter[2] ? '.sequence' : '');
 }
 
 function migrateChapterSession() {
@@ -126,13 +128,45 @@ function loadSession(key = 'session') {
   return {label: saved.label, index: saved.index, items, results};
 }
 
-function start(label, questions, length = questions.length) {
-  const items = shuffled(questions, length).map(question => ({
+function start(label, questions, {length = questions.length, sequential = false} = {}) {
+  const order = sequential ? [...questions].sort((a, b) => a.number - b.number) : shuffled(questions, length);
+  const items = order.map(question => ({
     question,
     choiceOrder: shuffled(question.choices.map((_, index) => index)),
   }));
   session = {label, items, index: 0, results: new Map()};
   renderQuiz();
+}
+
+function renderChapters(container, order) {
+  container.replaceChildren();
+  const sequential = order === 'sequence';
+  for (let set = 1; set <= 5; set++) {
+    const label = 'Q' + set;
+    const sessionLabel = sequential ? label + ' 順番どおり' : label;
+    const list = questions.filter(q => q.set === set);
+    const verified = list.filter(q => q.answer?.length).length;
+    const caption = verified === list.length ? list.length + ' 問' : verified + ' / ' + list.length + ' 問を採点可';
+    const chapter = loadSession(sessionKey(sessionLabel));
+    const startChapter = () => start(sessionLabel, list, {sequential});
+    const card = node('div', '', 'chapter');
+    const button = chapter
+      ? modeButton(label, '途中から再開 · ' + (chapter.index + 1) + '/' + chapter.items.length + '問', () => {
+        session = chapter;
+        renderQuiz();
+      })
+      : modeButton(label, caption, startChapter);
+    button.disabled = list.length === 0;
+    card.append(button);
+    if (chapter) {
+      const restart = node('button', '最初から', 'secondary');
+      restart.type = 'button';
+      restart.setAttribute('aria-label', label + ' を最初から');
+      restart.onclick = startChapter;
+      card.append(restart);
+    }
+    container.append(card);
+  }
 }
 
 function renderHome(focus = false) {
@@ -151,36 +185,21 @@ function renderHome(focus = false) {
       renderQuiz();
     };
   }
-  const ready = questions.filter(q => q.answer?.length);
-  for (let set = 1; set <= 5; set++) {
-    const label = 'Q' + set;
-    const list = questions.filter(q => q.set === set);
-    const verified = list.filter(q => q.answer?.length).length;
-    const caption = verified === list.length ? list.length + ' 問' : verified + ' / ' + list.length + ' 問を採点可';
-    const chapter = loadSession(sessionKey(label));
-    const startChapter = () => start(label, list);
-    const card = node('div', '', 'chapter');
-    const button = chapter
-      ? modeButton(label, '途中から再開 · ' + (chapter.index + 1) + '/' + chapter.items.length + '問', () => {
-        session = chapter;
-        renderQuiz();
-      })
-      : modeButton(label, caption, startChapter);
-    button.disabled = list.length === 0;
-    card.append(button);
-    if (chapter) {
-      const restart = node('button', '最初から', 'secondary');
-      restart.type = 'button';
-      restart.setAttribute('aria-label', label + ' を最初から');
-      restart.onclick = startChapter;
-      card.append(restart);
-    }
-    get('[data-groups]').append(card);
+  const groups = get('[data-groups]');
+  const order = readSetting('chapterOrder', 'random') === 'sequence' ? 'sequence' : 'random';
+  for (const input of app.querySelectorAll('input[name="chapter-order"]')) {
+    input.checked = input.value === order;
+    input.onchange = () => {
+      saveSetting('chapterOrder', input.value);
+      renderChapters(groups, input.value);
+    };
   }
+  renderChapters(groups, order);
+  const ready = questions.filter(q => q.answer?.length);
   for (const count of [40, 80, 120, 160]) {
     const available = ready.length >= count;
     const button = modeButton(count + ' 問', available ? '全セットから出題' : '採点可能な問題を確認中', () => {
-      start('ランダム ' + count + ' 問', ready, count);
+      start('ランダム ' + count + ' 問', ready, {length: count});
     });
     button.disabled = !available;
     get('[data-random]').append(button);
@@ -198,6 +217,34 @@ function renderHome(focus = false) {
 function paragraphs(target, text) {
   for (const block of text?.split(/\n\s*\n/) ?? []) {
     if (block.trim()) target.append(node('p', block.trim()));
+  }
+}
+
+function appendPrompt(target, text) {
+  for (const block of text.split(/\n\s*\n/)) {
+    const markers = [...block.matchAll(/(^|[\s。、])(?:[（(](\d+)[）)]|(\d+)[.．][ \t]+|([①-⑳]))[ \t]*/g)];
+    const numbered = markers.length > 1 && markers.every((marker, index) => {
+      const number = marker[4] ? marker[4].charCodeAt(0) - '①'.charCodeAt(0) + 1 : Number(marker[2] ?? marker[3]);
+      return number === index + 1;
+    });
+    if (!numbered) {
+      paragraphs(target, block);
+      continue;
+    }
+
+    const startOf = marker => marker.index + marker[1].length;
+    paragraphs(target, block.slice(0, startOf(markers[0])));
+    const list = node('ol', '', 'question-steps');
+    list.setAttribute('role', 'list');
+    for (const [index, marker] of markers.entries()) {
+      const next = markers[index + 1];
+      const step = node('li');
+      const label = marker[0].slice(marker[1].length).trim();
+      const text = block.slice(marker.index + marker[0].length, next ? startOf(next) : block.length).trim();
+      step.append(node('span', label, 'step-label'), node('span', next ? text.replace(/、$/, '') : text));
+      list.append(step);
+    }
+    target.append(list);
   }
 }
 
@@ -316,7 +363,7 @@ function renderQuiz() {
   get('[data-label]').textContent = 'Q' + q.set + ' · 問題 ' + q.number;
   setProgress(get);
   const body = get('[data-question]');
-  paragraphs(body, q.prompt);
+  appendPrompt(body, q.prompt);
   if (q.figures?.length) {
     const figures = node('section', '', 'quiz-detail');
     figures.append(node('h3', '図表'));
